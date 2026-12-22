@@ -1,0 +1,3 @@
+# Every file of this folder is checked out byte for byte: the daily files of the test vectors are hashed over
+# their exact bytes, so a line end that a checkout changed would change a hash.
+* -text

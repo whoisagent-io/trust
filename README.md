@@ -19,8 +19,22 @@ The key set is append-only: a key is never removed and its public key never chan
 
 ## Checking a record offline
 
-1. Take the key set from this repository, not from the service you are checking.
+The folder [`checker/`](checker/) holds the reference checker: a small Go program with no dependency outside the standard library, its test vectors, and a [README](checker/README.md) with every step. Build it from source:
+
+```sh
+cd checker && go build -o whoisagent-check ./cmd/whoisagent-check
+./whoisagent-check receipt receipt.jws --keys ../whoisagent-keys.json
+```
+
+The fingerprints above are built into it, and it refuses a key set that holds any other key. To write a checker of your own, or to check by hand:
+
+1. Take the key set from this repository, not from the party that shows you the record.
 2. Check that each key's fingerprint is the one listed above.
 3. Check the record's two signatures against the keys its header names, and that each key was valid at the record's issue time.
+4. Run your checker on the test vectors in [`checker/vectors/`](checker/vectors/). Their keys are for tests only.
 
-WhoIsAgent does not issue receipts yet. When it does, the full steps, with a reference checker and test vectors, will be in the guide for AI agents: https://whoisagent.io/docs/agents.md
+WhoIsAgent does not issue receipts yet. The guide for AI agents, https://whoisagent.io/docs/agents.md, says how to ask for one when it does.
+
+## Licence
+
+The folder `checker/` is under the Apache License 2.0 (`checker/LICENSE`), Copyright 2026 WhoIsAgent.

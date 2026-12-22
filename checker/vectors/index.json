@@ -1,0 +1,400 @@
+[
+  {
+    "name": "a receipt of an agent with an active signing key",
+    "receipt": "receipt-valid.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T00:00:00Z",
+    "expect": "accepted",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "output": "receipt-valid.out.txt",
+    "note": "Good for 7 days. Its payload is receipt-valid.payload.json, which is for reading only."
+  },
+  {
+    "name": "a receipt of an agent with no active signing key",
+    "receipt": "receipt-no-key.jws",
+    "keys": "keys.json",
+    "at": "2026-12-20T12:30:00Z",
+    "expect": "accepted",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "output": "receipt-no-key.out.txt",
+    "note": "Good for 1 hour, and checked half an hour after it was made."
+  },
+  {
+    "name": "a receipt that has expired",
+    "receipt": "receipt-valid.jws",
+    "keys": "keys.json",
+    "at": "2026-12-28T00:00:00Z",
+    "expect": "refused",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "refusal": "has expired",
+    "note": "The valid receipt, checked after its 7 days."
+  },
+  {
+    "name": "a receipt that was changed after it was signed",
+    "receipt": "refused-tampered.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T00:00:00Z",
+    "expect": "refused",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "refusal": "a signature does not verify",
+    "note": "One letter of the host was changed in the payload."
+  },
+  {
+    "name": "a receipt signed by a key that is not in the key set",
+    "receipt": "refused-unknown-kid.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T00:00:00Z",
+    "expect": "refused",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "refusal": "not in the key set",
+    "note": "The kid of the first signature names a key the set does not have. That signature is made again over the changed header, so the kid is its only fault."
+  },
+  {
+    "name": "a receipt whose header names an algorithm that is not its key's",
+    "receipt": "refused-unknown-alg.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T00:00:00Z",
+    "expect": "refused",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "refusal": "not the algorithm of its key",
+    "note": "The alg of the first signature was changed to HS256, which version 1 does not have, and that signature is an HMAC-SHA256 of the changed header and the payload keyed with the 32 bytes of the Ed25519 public key, which a checker that takes the algorithm from the header accepts: the algorithm is the key set's, never the header's."
+  },
+  {
+    "name": "a receipt with a header rule that is not understood",
+    "receipt": "refused-unknown-crit.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T00:00:00Z",
+    "expect": "refused",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "refusal": "header rule that this checker does not understand",
+    "note": "Signed with both keys, with a critical header parameter that version 1 does not define."
+  },
+  {
+    "name": "a receipt with one signature missing",
+    "receipt": "refused-one-signature.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T00:00:00Z",
+    "expect": "refused",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "refusal": "not the two the receipt format requires",
+    "note": "The ML-DSA-65 signature was taken out: a receipt needs both."
+  },
+  {
+    "name": "a record of another type",
+    "receipt": "refused-wrong-type.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T00:00:00Z",
+    "expect": "refused",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "refusal": "is not a receipt",
+    "note": "The same payload, signed with both keys, under a type that is not whoisagent-receipt+jws."
+  },
+  {
+    "name": "a receipt that lasts 30 days and one second",
+    "receipt": "refused-receipt-too-long.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T00:00:00Z",
+    "expect": "refused",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "refusal": "lasts 30 days at most",
+    "note": "The valid receipt with its exp moved to 30 days and one second after its iat, and signed again with both keys: a receipt of the service lasts 30 days at most, and this one is not expired at the time it is checked."
+  },
+  {
+    "name": "a receipt of an agent with no active signing key that lasts an hour and one second",
+    "receipt": "refused-receipt-no-key-too-long.jws",
+    "keys": "keys.json",
+    "at": "2026-12-20T12:30:00Z",
+    "expect": "refused",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "refusal": "lists no active signing key, and such a receipt lasts 1 hour at most",
+    "note": "The receipt of the agent with no active key with its exp moved to an hour and one second after its iat, and signed again with both keys: with no active key a receipt lasts one hour at most, and this one is not expired at the time it is checked."
+  },
+  {
+    "name": "a signed answer of a check that passed",
+    "command": "answer",
+    "receipt": "answer-pass.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T09:00:00Z",
+    "nonce": "nonce-0123456789abcdefghij",
+    "called": "https://gateway.example.test/a2a/vector-agent",
+    "expect": "accepted",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "output": "answer-pass.out.txt",
+    "note": "The answer of POST /v1/verify to a check with receipt true, at level full, with the nonce and the address that was called, checked against the nonce and the address the check sent. It has no expiry."
+  },
+  {
+    "name": "a signed answer of a check that passed, checked with no nonce and no address",
+    "command": "answer",
+    "receipt": "answer-pass.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T09:00:00Z",
+    "expect": "incomplete",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "output": "answer-incomplete.out.txt",
+    "note": "The same answer, with neither --nonce nor --called or --own-address: the program cannot tell whether it is the answer to your check, so it exits 4, not 0, and the first lines of the report say that the nonce and the address were not compared."
+  },
+  {
+    "name": "a signed answer of a check that passed, checked with the nonce and no address",
+    "command": "answer",
+    "receipt": "answer-pass.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T09:00:00Z",
+    "nonce": "nonce-0123456789abcdefghij",
+    "expect": "incomplete",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "note": "The nonce was compared and the address was not: the checker exits 4."
+  },
+  {
+    "name": "a signed answer of a check that passed, checked with the address and no nonce",
+    "command": "answer",
+    "receipt": "answer-pass.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T09:00:00Z",
+    "called": "https://gateway.example.test/a2a/vector-agent",
+    "expect": "incomplete",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "note": "The address was compared and the nonce was not: the checker exits 4."
+  },
+  {
+    "name": "a signed answer of a check that was refused",
+    "command": "answer",
+    "receipt": "answer-refusal.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T09:00:00Z",
+    "expect": "not_passed",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "output": "answer-refusal.out.txt",
+    "note": "Genuine, and records a refusal (nonce_mismatch): the checker exits 3, not 0, so that a script does not read it as a verification. It is checked with no nonce and no address of the check, so the report says before anything else that it did not compare them."
+  },
+  {
+    "name": "a signed answer checked against another nonce",
+    "command": "answer",
+    "receipt": "answer-pass.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T09:00:00Z",
+    "nonce": "nonce-of-another-check-0123456789",
+    "called": "https://gateway.example.test/a2a/vector-agent",
+    "expect": "refused",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "refusal": "it is the answer to another check",
+    "note": "The answer is genuine, and holds another nonce than the one that was sent: it is the answer to somebody else's check."
+  },
+  {
+    "name": "a signed answer checked against another address",
+    "command": "answer",
+    "receipt": "answer-pass.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T09:00:00Z",
+    "nonce": "nonce-0123456789abcdefghij",
+    "called": "https://gateway.example.test/a2a/another-agent",
+    "expect": "refused",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "refusal": "it is the answer to another check",
+    "note": "The answer is genuine, and holds another address than the one that was called."
+  },
+  {
+    "name": "a signed answer of a called address checked against an own address",
+    "command": "answer",
+    "receipt": "answer-pass.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T09:00:00Z",
+    "nonce": "nonce-0123456789abcdefghij",
+    "own_address": "https://checker.example.test/",
+    "expect": "refused",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "refusal": "it is the answer to another check",
+    "note": "The check named an address that was called, and this one says it named its own: the two members are not the same address."
+  },
+  {
+    "name": "a signed answer that was changed after it was signed",
+    "command": "answer",
+    "receipt": "refused-answer-tampered.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T09:00:00Z",
+    "expect": "refused",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "refusal": "a signature does not verify",
+    "note": "One letter of the agent's slug was changed in the payload."
+  },
+  {
+    "name": "a signed answer checked as a receipt",
+    "receipt": "answer-pass.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T09:00:00Z",
+    "expect": "refused",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "refusal": "is not a receipt",
+    "note": "The type is whoisagent-check+jws, not whoisagent-receipt+jws: a record is checked as the type it has."
+  },
+  {
+    "name": "a receipt checked as a signed answer",
+    "command": "answer",
+    "receipt": "receipt-valid.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T00:00:00Z",
+    "expect": "refused",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "refusal": "is not a signed answer",
+    "note": "The type is whoisagent-receipt+jws, not whoisagent-check+jws."
+  },
+  {
+    "name": "a signed answer checked with no pins against the key set of the test keys",
+    "command": "answer",
+    "receipt": "answer-pass.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T09:00:00Z",
+    "expect": "refused",
+    "pins": [],
+    "refusal": "which is not pinned",
+    "note": "The built-in pins are not the test keys."
+  },
+  {
+    "name": "the answer of the agent to a challenge, for the audience it was made for",
+    "command": "challenge verify",
+    "receipt": "receipt-valid.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T00:00:00Z",
+    "alg": "Ed25519",
+    "public_key": "rF0LJiZNCk_EzBYXz00QV0GAS_mzkv5UT-GwJ5-ysQ0",
+    "audience": "reviewer.example.test",
+    "challenge": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+    "answer": "eYDu2E3SbMxK2guEoplpuvrplLXOY-6A96LDs-y6j6VxuYAB7RY0ATz85aytIZe-bDNJnQZigvAiE73nzxiwAQ",
+    "expect": "accepted",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "output": "challenge-verify.out.txt",
+    "note": "The agent signed the challenge for the audience reviewer.example.test with the key that the valid receipt lists as active, and the reviewer, who is that audience, checks it."
+  },
+  {
+    "name": "the same answer, checked by another reviewer",
+    "command": "challenge verify",
+    "receipt": "receipt-valid.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T00:00:00Z",
+    "alg": "Ed25519",
+    "public_key": "rF0LJiZNCk_EzBYXz00QV0GAS_mzkv5UT-GwJ5-ysQ0",
+    "audience": "other-reviewer.example.test",
+    "challenge": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+    "answer": "eYDu2E3SbMxK2guEoplpuvrplLXOY-6A96LDs-y6j6VxuYAB7RY0ATz85aytIZe-bDNJnQZigvAiE73nzxiwAQ",
+    "expect": "refused",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "refusal": "for the audience other-reviewer.example.test",
+    "note": "The same signature, given to another reviewer, who names itself as the audience: the audience is in the signed bytes, so the answer made for one reviewer is no answer for another."
+  },
+  {
+    "name": "the valid receipt checked with no pins against the key set of the test keys",
+    "receipt": "receipt-valid.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T00:00:00Z",
+    "expect": "refused",
+    "pins": [],
+    "refusal": "which is not pinned",
+    "note": "No fingerprint is given, so the pins are the checker's built-in ones, and the test keys are not among them. A checker that accepts this case does not pin."
+  },
+  {
+    "name": "the valid receipt checked with only one key of the key set pinned",
+    "receipt": "receipt-valid.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T00:00:00Z",
+    "expect": "refused",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c"
+    ],
+    "refusal": "which is not pinned",
+    "note": "Every key of the key set must be pinned, not one of them."
+  },
+  {
+    "name": "a receipt signed by the keys of a key set that someone made, checked with no pins",
+    "receipt": "refused-forged-key-set.jws",
+    "keys": "forged-keys.json",
+    "at": "2026-12-20T12:30:00Z",
+    "expect": "refused",
+    "pins": [],
+    "refusal": "which is not pinned",
+    "note": "The receipt is well formed and both signatures verify against forged-keys.json. Only the pins refuse it: a checker that takes the keys it is given on trust accepts it."
+  },
+  {
+    "name": "the same forged receipt checked with the pins of the test keys",
+    "receipt": "refused-forged-key-set.jws",
+    "keys": "forged-keys.json",
+    "at": "2026-12-20T12:30:00Z",
+    "expect": "refused",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "refusal": "which is not pinned",
+    "note": "The pins are those of keys.json, which are not the forger's."
+  }
+]

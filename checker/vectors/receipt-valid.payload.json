@@ -1,0 +1,33 @@
+{
+  "v": 1,
+  "iss": "https://whoisagent.io",
+  "iat": 1797768000,
+  "exp": 1798372800,
+  "jti": "q6urq6urq6urq6urq6urqw",
+  "host": "agents.example.test",
+  "domain": {
+    "methods": [
+      "dns_txt"
+    ]
+  },
+  "verified_at": "2026-12-01T09:00:00Z",
+  "last_checked_at": "2026-12-20T06:15:30Z",
+  "org_id": "org_0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefg",
+  "agent_id": "wia_abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ",
+  "signing_keys": [
+    {
+      "alg": "ML-DSA-65",
+      "thumbprint": "sha256:117bb75084b1cf7a782303480f69f13d3dc8e3e20f9e424290441db077409a74",
+      "status": "retired",
+      "registered_at": "2026-12-01T21:00:00Z",
+      "retired_at": "2026-12-15T12:00:00Z"
+    },
+    {
+      "alg": "Ed25519",
+      "thumbprint": "sha256:5ecb987b741f9be4383b2d58343194ed54aa887d2c794abefc2fcb647672c7a3",
+      "status": "active",
+      "registered_at": "2026-12-02T09:00:00Z"
+    }
+  ],
+  "statement": "This receipt records what WhoIsAgent confirmed at iat: the organization that controls the host in host was verified, and its agent in agent_id had the signing keys listed in signing_keys, in the state shown for each. The domain was last checked at 2026-12-20T06:15:30Z. It does not prove that the domain is still controlled, or that a key was not withdrawn after the last day of the public list of withdrawn keys that you checked. It does not prove who presents it: ask the agent to sign a challenge of your own with an active key in signing_keys, in the form named whoisagent/challenge/v1. WhoIsAgent did not verify the organization's name, the agent's intentions, or its authority to act."
+}

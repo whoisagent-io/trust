@@ -1,0 +1,32 @@
+ACCEPTED: this is a signed answer to a check that passed, signed by keys with the fingerprints you gave, and it has not changed since. It is WhoIsAgent's only if those are the fingerprints that WhoIsAgent published.
+
+What was checked, at 2026-12-21T09:00:00Z:
+- It is signed twice, once with Ed25519 and once with ML-DSA-65, by the keys whoisagent-test-ed25519-v1 and whoisagent-test-ml-dsa-65-v1, and both signatures verify.
+- Its type is whoisagent-check+jws, and both keys were valid, by the dates of the key set, when it was made.
+- It is version 1 from https://whoisagent.io, it was not made in the future, and it holds a check id of 16 bytes.
+- Every key of the key set has a fingerprint that you gave with --key-fingerprint, which replaced the ones built into this program.
+
+What the answer says (signed by the keys you pinned):
+- The check 7-_v7-_v7-_v7-_v7-_v7w was made at 2026-12-21T08:30:00Z, 30m0s before the time of the check.
+- The checker sent the nonce "nonce-0123456789abcdefghij" and said that it called https://gateway.example.test/a2a/vector-agent.
+- You gave --nonce and --called, and the answer holds the same nonce and the same address.
+- The credential is valid, and the relay protection is full: the credential names the endpoint the checker called, so a go-between that is not the agent could not have been given it for that address.
+- The agent is wia_abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ (slug vector-agent), an agent of the organization org_0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefg.
+- The credential names the endpoint https://gateway.example.test/a2a/vector-agent, which is not on the verified host.
+- The organization controls the host agents.example.test, whose proof has the status verified; it was found in these places at the last check: dns_txt. The organization became its verified holder at 2026-12-01T09:00:00Z, and WhoIsAgent last checked the proof at 2026-12-20T06:15:30Z.
+- The credential was issued at 2026-12-21T08:29:00Z and ends at 2026-12-21T08:34:00Z.
+- Its statement reads: This proof was issued for an agent of the organization that controls the host in domain.host (last checked 2026-12-20T06:15:30Z). It is valid only if the address you are connected to right now is exactly the endpoint in this response. WhoIsAgent did not verify the organization's name, the agent's intentions, or its authority to act. The endpoint in this response is not on the host in domain.host; the domain proof does not cover it.
+
+The daily files you gave (1 file and 1 proof):
+- The file of 2026-12-21 lists this record: the SHA-256 of its exact bytes, sha256:1aa7157c52aa0cc37af944fb01a5bd7e70f340d7ab25cbe1e8fdd5f52ae2074a, is one of the 4 record hashes in the file, so, by the account of this file, the record was made that day and its hash was written down before the file was published.
+- The SHA-256 of that file is 88b766f20d077d9b96e1dfc0849621f1e302d9df5246938f727a4e50ceb28b6e.
+- A proof you gave names exactly that digest in its header. This program read the header and nothing more, and anyone can write one: run `ots verify` on the proof, with the file next to it, to see whether a Bitcoin block holds it and when. Until you have, the proof shows nothing, about the file or about time.
+
+What this signed answer does not prove:
+- It says what this check found at 2026-12-21T08:30:00Z, and nothing later. A credential can be revoked, an agent disabled and a domain lost after that moment, and a later change is not in the answer.
+- It is the answer to a check with the nonce and the address you gave with --nonce and --called: this program compared them with the nonce and the address in the answer, and they are the same. It does not say that your check was the only one with them: a nonce that you used again, or one that was guessed, is no nonce.
+- It does not prove who presents the credential to you beyond what its relay protection says, which is the level above. It does not prove that the agent you are talking to is the agent it names.
+- It does not prove when it was made beyond what `ots verify` finds for the proof of the file of 2026-12-21, which this program did not read: if it confirms, this signed answer existed by the time of the Bitcoin block that holds the proof. That is a latest time, not an earliest one, and it is the time of the block, not of the signed answer.
+- It does not prove that the daily files and proofs you gave are WhoIsAgent's: nothing in them is signed, and this program reads what it is given. Take each file yourself from https://whoisagent.io/anchor/<yyyy-mm-dd>.json or from the trust repository of WhoIsAgent, and its proof from that repository, never from the one who gives you the record: a file that leaves a withdrawal out, or lists a record that WhoIsAgent never made, is easy to write.
+- It does not prove that the keys belong to WhoIsAgent beyond the fingerprints you gave: they are only as good as the place you took them from.
+- It does not prove the organization's name, the agent's intentions, or its authority to act. WhoIsAgent did not verify them.

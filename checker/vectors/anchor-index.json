@@ -1,0 +1,540 @@
+[
+  {
+    "name": "a receipt that the file of its day lists, with the proof of the file, and no key withdrawn by the day of the action",
+    "command": "receipt",
+    "record": "receipt-valid.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T10:00:00Z",
+    "day_files": [
+      "day-2026-12-20.json",
+      "day-2026-12-21.json"
+    ],
+    "ots": [
+      "day-2026-12-20.json.ots",
+      "day-2026-12-21.json.ots"
+    ],
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "expect": "accepted",
+    "facts": {
+      "listed": true,
+      "not_yet_anchored": false,
+      "stamped": true,
+      "withdrawn": [],
+      "missing_days": [],
+      "unknown_after": ""
+    },
+    "output": "anchor-receipt.out.txt",
+    "note": "The file of 2026-12-20 lists the hash of the receipt. The action is on 2026-12-21, and the files of both days say that no key of the receipt was withdrawn. The proofs are made by hand: they stamp the digests of the files and nothing confirms them."
+  },
+  {
+    "name": "a receipt whose active key a file lists as revoked on the day of the action",
+    "command": "receipt",
+    "record": "receipt-valid.jws",
+    "keys": "keys.json",
+    "at": "2026-12-22T10:00:00Z",
+    "day_files": [
+      "day-2026-12-20.json",
+      "day-2026-12-21.json",
+      "day-2026-12-22.json"
+    ],
+    "ots": [
+      "day-2026-12-20.json.ots",
+      "day-2026-12-21.json.ots",
+      "day-2026-12-22.json.ots"
+    ],
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "expect": "not_passed",
+    "facts": {
+      "listed": true,
+      "not_yet_anchored": false,
+      "stamped": true,
+      "withdrawn": [
+        {
+          "thumbprint": "sha256:5ecb987b741f9be4383b2d58343194ed54aa887d2c794abefc2fcb647672c7a3",
+          "day": "2026-12-22",
+          "reason": "revoked"
+        }
+      ],
+      "missing_days": [],
+      "unknown_after": ""
+    },
+    "output": "anchor-withdrawn.out.txt",
+    "note": "Genuine, and the key it lists as active was revoked on 2026-12-22, the day of the action: a file has a day and no time, so it may have been revoked before the action. The checker exits 3."
+  },
+  {
+    "name": "a receipt whose active key was revoked before the day of the action, and a day after the files",
+    "command": "receipt",
+    "record": "receipt-valid.jws",
+    "keys": "keys.json",
+    "at": "2026-12-24T10:00:00Z",
+    "day_files": [
+      "day-2026-12-20.json",
+      "day-2026-12-21.json",
+      "day-2026-12-22.json"
+    ],
+    "ots": [
+      "day-2026-12-20.json.ots",
+      "day-2026-12-21.json.ots",
+      "day-2026-12-22.json.ots"
+    ],
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "expect": "not_passed",
+    "facts": {
+      "listed": true,
+      "not_yet_anchored": false,
+      "stamped": true,
+      "withdrawn": [
+        {
+          "thumbprint": "sha256:5ecb987b741f9be4383b2d58343194ed54aa887d2c794abefc2fcb647672c7a3",
+          "day": "2026-12-22",
+          "reason": "revoked"
+        }
+      ],
+      "missing_days": [],
+      "unknown_after": "2026-12-22"
+    },
+    "note": "The key was revoked on 2026-12-22 and the action is on 2026-12-24: the files end on 2026-12-22, so the report says what it knows, and that it knows nothing after that day. The checker exits 3, which wins over the 4 of a day that has no file."
+  },
+  {
+    "name": "a receipt checked at a day after the last file it was given",
+    "command": "receipt",
+    "record": "receipt-valid.jws",
+    "keys": "keys.json",
+    "at": "2026-12-24T10:00:00Z",
+    "day_files": [
+      "day-2026-12-20.json",
+      "day-2026-12-21.json"
+    ],
+    "ots": [
+      "day-2026-12-20.json.ots",
+      "day-2026-12-21.json.ots"
+    ],
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "expect": "incomplete",
+    "facts": {
+      "listed": true,
+      "not_yet_anchored": false,
+      "stamped": true,
+      "withdrawn": [],
+      "missing_days": [],
+      "unknown_after": "2026-12-21"
+    },
+    "output": "anchor-incomplete.out.txt",
+    "note": "No key is withdrawn in the files, and the report says it does not know after 2026-12-21: the key may have been revoked on 2026-12-22, which the third file shows. The files do not cover the days up to the action, so the checker exits 4, not 0, and the first lines of the report say what was not checked."
+  },
+  {
+    "name": "a receipt with a file of a later day and no file of its own day",
+    "command": "receipt",
+    "record": "receipt-valid.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T10:00:00Z",
+    "day_files": [
+      "day-2026-12-21.json"
+    ],
+    "ots": [],
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "expect": "incomplete",
+    "facts": {
+      "listed": false,
+      "not_yet_anchored": true,
+      "stamped": false,
+      "withdrawn": [],
+      "missing_days": [
+        "2026-12-20"
+      ],
+      "unknown_after": ""
+    },
+    "note": "The day of the receipt has no file here, as a day whose file is not out yet has none (the address answers 404): the report says it is not yet anchored, and that what was withdrawn on 2026-12-20 is not known. The checker exits 4."
+  },
+  {
+    "name": "a receipt with a file for each day but one between its day and the day of the action",
+    "command": "receipt",
+    "record": "receipt-valid.jws",
+    "keys": "keys.json",
+    "at": "2026-12-23T10:00:00Z",
+    "day_files": [
+      "day-2026-12-20.json",
+      "day-2026-12-21.json",
+      "day-2026-12-23.json"
+    ],
+    "ots": [],
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "expect": "incomplete",
+    "facts": {
+      "listed": true,
+      "not_yet_anchored": false,
+      "stamped": false,
+      "withdrawn": [],
+      "missing_days": [
+        "2026-12-22"
+      ],
+      "unknown_after": ""
+    },
+    "note": "The files of 2026-12-20, 2026-12-21 and 2026-12-23 are given, and the file of 2026-12-22 is not: the key that was revoked on 2026-12-22 is not seen, and the report says that what was withdrawn that day is not known. The checker exits 4."
+  },
+  {
+    "name": "a receipt of an agent with no active key, in the file of its day",
+    "command": "receipt",
+    "record": "receipt-no-key.jws",
+    "keys": "keys.json",
+    "at": "2026-12-20T12:30:00Z",
+    "day_files": [
+      "day-2026-12-20.json"
+    ],
+    "ots": [],
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "expect": "accepted",
+    "facts": {
+      "listed": true,
+      "not_yet_anchored": false,
+      "stamped": false,
+      "withdrawn": [],
+      "missing_days": [],
+      "unknown_after": ""
+    },
+    "note": "Checked half an hour after it was made, with the file of its day and no proof: nothing says the file was stamped."
+  },
+  {
+    "name": "a signed answer of a check that passed, in the file of its day, with the proof",
+    "command": "answer",
+    "record": "answer-pass.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T09:00:00Z",
+    "nonce": "nonce-0123456789abcdefghij",
+    "called": "https://gateway.example.test/a2a/vector-agent",
+    "day_files": [
+      "day-2026-12-21.json"
+    ],
+    "ots": [
+      "day-2026-12-21.json.ots"
+    ],
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "expect": "accepted",
+    "facts": {
+      "listed": true,
+      "not_yet_anchored": false,
+      "stamped": true,
+      "withdrawn": [],
+      "missing_days": [],
+      "unknown_after": ""
+    },
+    "output": "anchor-answer.out.txt",
+    "note": "The file of 2026-12-21 lists the hash of the signed answer: exactly the bytes of answer-pass.jws, without the line break that ends the file. It is checked with the nonce and the address of the check, so nothing is left unchecked, and the checker exits 0."
+  },
+  {
+    "name": "a signed answer of a check that was refused, in the file of its day",
+    "command": "answer",
+    "record": "answer-refusal.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T09:00:00Z",
+    "day_files": [
+      "day-2026-12-21.json"
+    ],
+    "ots": [],
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "expect": "not_passed",
+    "facts": {
+      "listed": true,
+      "not_yet_anchored": false,
+      "stamped": false,
+      "withdrawn": [],
+      "missing_days": [],
+      "unknown_after": ""
+    },
+    "note": "Listed in the file, and the check it records was refused: the checker exits 3 as it does without the file."
+  },
+  {
+    "name": "a signed answer of a check that was refused, with a file of another day",
+    "command": "answer",
+    "record": "answer-refusal.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T09:00:00Z",
+    "day_files": [
+      "day-2026-12-20.json"
+    ],
+    "ots": [],
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "expect": "not_passed",
+    "facts": {
+      "listed": false,
+      "not_yet_anchored": true,
+      "stamped": false,
+      "withdrawn": [],
+      "missing_days": [],
+      "unknown_after": ""
+    },
+    "note": "The day of the answer has no file here, so it is not yet anchored, and the check it records was refused: the checker exits 3, which wins over 4."
+  },
+  {
+    "name": "a signed answer with a file of another day",
+    "command": "answer",
+    "record": "answer-pass.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T09:00:00Z",
+    "nonce": "nonce-0123456789abcdefghij",
+    "called": "https://gateway.example.test/a2a/vector-agent",
+    "day_files": [
+      "day-2026-12-20.json"
+    ],
+    "ots": [],
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "expect": "incomplete",
+    "facts": {
+      "listed": false,
+      "not_yet_anchored": true,
+      "stamped": false,
+      "withdrawn": [],
+      "missing_days": [],
+      "unknown_after": ""
+    },
+    "note": "The file is of 2026-12-20 and the answer was made on 2026-12-21: the day of the answer has no file here, so it is not yet anchored. The nonce and the address were compared, and the only thing not checked is the file of the day, so the checker exits 4."
+  },
+  {
+    "name": "an answer to a challenge, with the files of the days up to the day of the action, none of which lists the key as withdrawn",
+    "command": "challenge verify",
+    "record": "receipt-valid.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T10:00:00Z",
+    "alg": "Ed25519",
+    "public_key": "rF0LJiZNCk_EzBYXz00QV0GAS_mzkv5UT-GwJ5-ysQ0",
+    "audience": "reviewer.example.test",
+    "challenge": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+    "answer": "eYDu2E3SbMxK2guEoplpuvrplLXOY-6A96LDs-y6j6VxuYAB7RY0ATz85aytIZe-bDNJnQZigvAiE73nzxiwAQ",
+    "day_files": [
+      "day-2026-12-20.json",
+      "day-2026-12-21.json"
+    ],
+    "ots": [
+      "day-2026-12-20.json.ots",
+      "day-2026-12-21.json.ots"
+    ],
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "expect": "accepted",
+    "facts": {
+      "listed": true,
+      "not_yet_anchored": false,
+      "stamped": true,
+      "withdrawn": [],
+      "missing_days": [],
+      "unknown_after": ""
+    },
+    "note": "The same answer of the agent as in index.json, checked with the files of 2026-12-20 and 2026-12-21: the receipt is in the file of its day, and the key the agent shows was not withdrawn by the day of the action."
+  },
+  {
+    "name": "an answer to a challenge, whose key a file lists as revoked on the day of the action",
+    "command": "challenge verify",
+    "record": "receipt-valid.jws",
+    "keys": "keys.json",
+    "at": "2026-12-22T10:00:00Z",
+    "alg": "Ed25519",
+    "public_key": "rF0LJiZNCk_EzBYXz00QV0GAS_mzkv5UT-GwJ5-ysQ0",
+    "audience": "reviewer.example.test",
+    "challenge": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+    "answer": "eYDu2E3SbMxK2guEoplpuvrplLXOY-6A96LDs-y6j6VxuYAB7RY0ATz85aytIZe-bDNJnQZigvAiE73nzxiwAQ",
+    "day_files": [
+      "day-2026-12-20.json",
+      "day-2026-12-21.json",
+      "day-2026-12-22.json"
+    ],
+    "ots": [
+      "day-2026-12-20.json.ots",
+      "day-2026-12-21.json.ots",
+      "day-2026-12-22.json.ots"
+    ],
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "expect": "not_passed",
+    "facts": {
+      "listed": true,
+      "not_yet_anchored": false,
+      "stamped": true,
+      "withdrawn": [
+        {
+          "thumbprint": "sha256:5ecb987b741f9be4383b2d58343194ed54aa887d2c794abefc2fcb647672c7a3",
+          "day": "2026-12-22",
+          "reason": "revoked"
+        }
+      ],
+      "missing_days": [],
+      "unknown_after": ""
+    },
+    "output": "anchor-challenge-withdrawn.out.txt",
+    "note": "The answer is genuine, and the key the agent shows was revoked on 2026-12-22, the day of the action: the key is not accepted, and the checker exits 3."
+  },
+  {
+    "name": "an answer to a challenge, with a file of a later day and no file of the receipt's own day",
+    "command": "challenge verify",
+    "record": "receipt-valid.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T10:00:00Z",
+    "alg": "Ed25519",
+    "public_key": "rF0LJiZNCk_EzBYXz00QV0GAS_mzkv5UT-GwJ5-ysQ0",
+    "audience": "reviewer.example.test",
+    "challenge": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+    "answer": "eYDu2E3SbMxK2guEoplpuvrplLXOY-6A96LDs-y6j6VxuYAB7RY0ATz85aytIZe-bDNJnQZigvAiE73nzxiwAQ",
+    "day_files": [
+      "day-2026-12-21.json"
+    ],
+    "ots": [],
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "expect": "incomplete",
+    "facts": {
+      "listed": false,
+      "not_yet_anchored": true,
+      "stamped": false,
+      "withdrawn": [],
+      "missing_days": [
+        "2026-12-20"
+      ],
+      "unknown_after": ""
+    },
+    "note": "The day of the receipt has no file here: the report says it is not yet anchored, and that what was withdrawn on 2026-12-20 is not known. The checker exits 4."
+  },
+  {
+    "name": "an answer to a challenge, checked at a day after the last file it was given",
+    "command": "challenge verify",
+    "record": "receipt-valid.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T10:00:00Z",
+    "alg": "Ed25519",
+    "public_key": "rF0LJiZNCk_EzBYXz00QV0GAS_mzkv5UT-GwJ5-ysQ0",
+    "audience": "reviewer.example.test",
+    "challenge": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+    "answer": "eYDu2E3SbMxK2guEoplpuvrplLXOY-6A96LDs-y6j6VxuYAB7RY0ATz85aytIZe-bDNJnQZigvAiE73nzxiwAQ",
+    "day_files": [
+      "day-2026-12-20.json"
+    ],
+    "ots": [],
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "expect": "incomplete",
+    "facts": {
+      "listed": true,
+      "not_yet_anchored": false,
+      "stamped": false,
+      "withdrawn": [],
+      "missing_days": [],
+      "unknown_after": "2026-12-20"
+    },
+    "note": "The file of 2026-12-21, the day of the action, is not given: what was withdrawn after 2026-12-20 is not known, and the checker exits 4."
+  },
+  {
+    "name": "a receipt that the file of its day does not list",
+    "command": "receipt",
+    "record": "receipt-valid.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T10:00:00Z",
+    "day_files": [
+      "refused-day-record-missing.json"
+    ],
+    "ots": [],
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "expect": "refused",
+    "refusal": "does not list this record",
+    "note": "A file of 2026-12-20 that holds other hashes: a record that is not in the file of its day is not shown to have been made that day."
+  },
+  {
+    "name": "a proof of another file",
+    "command": "receipt",
+    "record": "receipt-valid.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T10:00:00Z",
+    "day_files": [
+      "day-2026-12-20.json"
+    ],
+    "ots": [
+      "day-2026-12-21.json.ots"
+    ],
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "expect": "refused",
+    "refusal": "stamps the digest",
+    "note": "The proof stamps the digest of the file of 2026-12-21, and the file given is the one of 2026-12-20."
+  },
+  {
+    "name": "a day file that is not a day file",
+    "command": "receipt",
+    "record": "receipt-valid.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T10:00:00Z",
+    "day_files": [
+      "keys.json"
+    ],
+    "ots": [],
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "expect": "refused",
+    "refusal": "is not a day's file",
+    "note": "The key set is a JSON object with a member a day file does not have."
+  },
+  {
+    "name": "a proof that is not a proof",
+    "command": "receipt",
+    "record": "receipt-valid.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T10:00:00Z",
+    "day_files": [
+      "day-2026-12-20.json"
+    ],
+    "ots": [
+      "keys.json"
+    ],
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "expect": "refused",
+    "refusal": "is not a proof this checker can read",
+    "note": "The file does not begin with the header of an OpenTimestamps proof."
+  }
+]
