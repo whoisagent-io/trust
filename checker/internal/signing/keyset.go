@@ -155,8 +155,8 @@ func namedSHA256(data []byte) string {
 }
 
 // Validate checks one entry on its own: the key id, the algorithm with its key type and member, the
-// length and the encoding of the public key, the fingerprint (recomputed, so a hand-edited key
-// cannot keep a stale one), the status and the dates.
+// length and the encoding of the public key, that the public key is not a weak one (publicKeyBytes), the fingerprint
+// (recomputed, so a hand-edited key cannot keep a stale one), the status and the dates.
 func (key Key) Validate() error {
 	if err := validateKeyID(key.KeyID); err != nil {
 		return fmt.Errorf("%w: %w", ErrInvalidKeySet, err)
@@ -173,14 +173,25 @@ func (key Key) Validate() error {
 
 // publicKeyBytes checks that the algorithm, key type, curve and member agree, and returns the
 // decoded public key at its exact length. An ML-DSA-65 key is also parsed, so a key that is not a
-// point of the scheme is refused here and not at the first signature.
+// point of the scheme is refused here and not at the first signature, and a weak key (an Ed25519 point of
+// small order or a second spelling of one, an ML-DSA-65 t1 with too many small coefficients) is refused too.
 func (key Key) publicKeyBytes() ([]byte, error) {
 	switch key.Algorithm {
 	case AlgorithmEd25519:
 		if key.KeyType != KeyTypeOKP || key.Curve != CurveEd25519 || key.Pub != "" || key.X == "" {
 			return nil, fmt.Errorf("%w: an %s key is kty %s with crv %s and the public key in x", ErrInvalidKeySet, AlgorithmEd25519, KeyTypeOKP, CurveEd25519)
 		}
-		return decodePublicKey(key.X, ed25519PublicKeyLength, "x")
+		publicKey, err := decodePublicKey(key.X, ed25519PublicKeyLength, "x")
+		if err != nil {
+			return nil, err
+		}
+		// The weak-key rule an agent's key gets (VerifyDetached) holds for a key of the key set too: a key set that lists
+		// a point of small order is one a checker must refuse where it is parsed, since a signature can be made under it without a
+		// private key.
+		if err := refuseWeakEd25519Key(publicKey); err != nil {
+			return nil, err
+		}
+		return publicKey, nil
 	case AlgorithmMLDSA65:
 		if key.KeyType != KeyTypeAKP || key.Curve != "" || key.X != "" || key.Pub == "" {
 			return nil, fmt.Errorf("%w: an %s key is kty %s with the public key in pub", ErrInvalidKeySet, AlgorithmMLDSA65, KeyTypeAKP)
@@ -191,6 +202,10 @@ func (key Key) publicKeyBytes() ([]byte, error) {
 		}
 		if _, err := mldsa.NewPublicKey(mldsa.MLDSA65(), publicKey); err != nil {
 			return nil, fmt.Errorf("%w: pub is not an %s public key: %w", ErrInvalidKeySet, AlgorithmMLDSA65, err)
+		}
+		// And the rule on t1, for the same reason.
+		if err := refuseWeakMLDSA65Key(publicKey); err != nil {
+			return nil, err
 		}
 		return publicKey, nil
 	default:
@@ -283,13 +298,16 @@ func (keySet KeySet) Lookup(keyID string) (Key, bool) {
 	return Key{}, false
 }
 
-// Validate checks every key and that no key id is used twice. An empty set is refused: a checker
-// that was handed no keys must say so, not find that nothing verifies.
+// Validate checks every key and that no key id is used twice, and that no public key is listed under two key ids, whatever
+// the status of either: the fingerprint is the hash of the public key, and Validate has checked that it is,
+// so two entries with one fingerprint are one key. An empty set is refused: a checker that was handed no keys must say so, not
+// find that nothing verifies.
 func (keySet KeySet) Validate() error {
 	if len(keySet.Keys) == 0 {
 		return fmt.Errorf("%w: the set has no keys", ErrInvalidKeySet)
 	}
 	seen := make(map[string]struct{}, len(keySet.Keys))
+	seenKeys := make(map[string]struct{}, len(keySet.Keys))
 	for index, key := range keySet.Keys {
 		if err := key.Validate(); err != nil {
 			return fmt.Errorf("key %d of the set: %w", index, err)
@@ -297,15 +315,19 @@ func (keySet KeySet) Validate() error {
 		if _, isDuplicate := seen[key.KeyID]; isDuplicate {
 			return fmt.Errorf("key %d of the set: %w: its kid is used by an earlier key", index, ErrInvalidKeySet)
 		}
+		if _, isListed := seenKeys[key.Fingerprint]; isListed {
+			return fmt.Errorf("key %d of the set: %w: its public key is listed under another kid already", index, ErrInvalidKeySet)
+		}
 		seen[key.KeyID] = struct{}{}
+		seenKeys[key.Fingerprint] = struct{}{}
 	}
 	return nil
 }
 
 // ParseKeySet reads the key set file: one JSON document, with no member this version does not
 // know (the file decides what a signature is believed for, so a misspelt compromised_since must
-// not be ignored), no member name in another case or twice in one object, every key valid and no
-// key id used twice.
+// not be ignored), no member name in another case or twice in one object, every key valid, no
+// key id used twice and no public key listed under two key ids (KeySet.Validate).
 func ParseKeySet(data []byte) (KeySet, error) {
 	if len(data) > maxKeySetBytes {
 		return KeySet{}, fmt.Errorf("%w: the file is %d bytes, the limit is %d", ErrInvalidKeySet, len(data), maxKeySetBytes)

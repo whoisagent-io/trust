@@ -368,8 +368,10 @@ func (receipt checkedReceipt) activeKeys() []string {
 // checkReceipt checks a receipt as the format and the policy of version 1 say, in this order: the key set is read
 // strictly and every key in it is pinned (to the fingerprints built in, or the ones given); the record is a JWS with exactly one
 // Ed25519 and one ML-DSA-65 signature of the type of a receipt, by keys of the set, with no header rule that is not
-// understood, both verifying, and each key valid when the receipt was made; the payload is a receipt of version 1
-// from the service; it was not made after the time of the check (by more than a few minutes) and has not expired.
+// understood, both verifying, and each key valid when the receipt was made; the payload names its time of issue once; it is a
+// receipt of version 1 from the service that lists at least one place where the proof of the domain was found; it ends after
+// it was made, and not later than the service makes a receipt last (30 days, or 1 hour when it lists no active key); it was
+// not made after the time of the check (by more than a few minutes) and has not expired.
 // The first rule that fails is the error.
 func checkReceipt(record, keySetFile []byte, pins pinSet, at time.Time) (checkedReceipt, error) {
 	verified, err := verifyRecord(record, keySetFile, pins, receiptType, "receipt")
@@ -390,6 +392,11 @@ func checkReceipt(record, keySetFile []byte, pins pinSet, at time.Time) (checked
 		return checkedReceipt{}, fmt.Errorf("this checker reads version %d of the receipt and this one is version %d: use a checker that knows it", receiptVersion, payload.Version)
 	case payload.Issuer != issuerURL:
 		return checkedReceipt{}, fmt.Errorf("the receipt names the issuer %s, and WhoIsAgent's is %s", safe(payload.Issuer), issuerURL)
+	case len(payload.Domain.Methods) == 0:
+		// A receipt says that the organization controls the host, which it proved in one of two places, so it lists at least one. The service makes
+		// no receipt while the latest check of the domain found the proof in neither, so a record whose list is empty (or null, or missing) is not
+		// one of its receipts, whatever its signatures say.
+		return checkedReceipt{}, errors.New("the payload is not a receipt: it lists no place where the proof of the domain was found (domain.methods is empty), and WhoIsAgent makes no receipt without one")
 	case payload.ExpiresAt <= payload.IssuedAt:
 		return checkedReceipt{}, errors.New("the receipt ends before it was made")
 	case payload.ExpiresAt-payload.IssuedAt > receiptMaxLife:

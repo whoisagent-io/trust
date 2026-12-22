@@ -130,6 +130,19 @@
     "note": "The valid receipt with its exp moved to 30 days and one second after its iat, and signed again with both keys: a receipt of the service lasts 30 days at most, and this one is not expired at the time it is checked."
   },
   {
+    "name": "a receipt that lists no place where the proof of the domain was found",
+    "receipt": "refused-receipt-no-proof.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T00:00:00Z",
+    "expect": "refused",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "refusal": "lists no place where the proof of the domain was found",
+    "note": "The valid receipt with the list domain.methods empty, signed again with both keys, so that the empty list is its only fault: a receipt says that the organization controls the host, which it proved in one of two places, and WhoIsAgent makes no receipt while the latest check of the domain found the proof in neither."
+  },
+  {
     "name": "a receipt of an agent with no active signing key that lasts an hour and one second",
     "receipt": "refused-receipt-no-key-too-long.jws",
     "keys": "keys.json",
@@ -275,6 +288,22 @@
     ],
     "refusal": "a signature does not verify",
     "note": "One letter of the agent's slug was changed in the payload."
+  },
+  {
+    "name": "a signed answer of a check that passed and lists no place where the proof was found",
+    "command": "answer",
+    "receipt": "refused-answer-no-proof.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T09:00:00Z",
+    "nonce": "nonce-0123456789abcdefghij",
+    "called": "https://gateway.example.test/a2a/vector-agent",
+    "expect": "refused",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "refusal": "lists no place where the proof of the domain was found",
+    "note": "The signed answer of a check that passed with the list domain.methods empty, signed again with both keys, so that the empty list is its only fault: a signed answer says that the domain was proven, and WhoIsAgent signs no answer of a check that passed while the latest check of the domain found no proof."
   },
   {
     "name": "a signed answer checked as a receipt",

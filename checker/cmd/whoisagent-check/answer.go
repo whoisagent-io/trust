@@ -115,6 +115,10 @@ func checkAnswer(record, keySetFile []byte, pins pinSet, at time.Time) (checkedA
 	case *payload.Verified && (payload.CredentialStatus != "valid" || !slices.Contains([]string{"full", "partial", "none"}, payload.RelayProtection) ||
 		payload.Agent.ID == "" || payload.Organization.ID == "" || payload.Domain.Host == ""):
 		return checkedAnswer{}, errors.New("the payload is not a signed answer: a check that passed has no valid credential, relay protection, agent, organization or host")
+	case *payload.Verified && len(payload.Domain.Methods) == 0:
+		// A signed answer of a check that passed says that the domain was proven: a check made while the latest check of the domain found
+		// no proof is answered with no receipt, so a signed answer that lists no place is not one the service signs.
+		return checkedAnswer{}, errors.New("the payload is not a signed answer: a check that passed lists no place where the proof of the domain was found (domain.methods is empty), and WhoIsAgent signs no such answer")
 	case !*payload.Verified && (payload.Error == nil || payload.Error.Code == ""):
 		return checkedAnswer{}, errors.New("the payload is not a signed answer: a check that was refused has no error code")
 	}

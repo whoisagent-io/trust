@@ -19,7 +19,7 @@ import (
 // The daily file of the anchor: every day, from 00:20 UTC, WhoIsAgent publishes the file of the
 // UTC day that ended at https://whoisagent.io/anchor/<yyyy-mm-dd>.json. It lists the hash of every receipt and signed
 // answer made on that day and the thumbprint of every signing key withdrawn on it, and nothing else (no host,
-// organization, agent or contact). A copy of each file is kept in the trust repository, and its SHA-256 is stamped with
+// organization, agent or contact). Once the trust repository holds a copy of a file, its SHA-256 is stamped with
 // OpenTimestamps there, so a record that is in the file of its day existed no later than the time a Bitcoin block gives
 // the stamp, and a key that a file lists was withdrawn on that day.
 //
@@ -34,11 +34,12 @@ const (
 	dayFilePath   = "/anchor/"
 	dayFileSuffix = ".json"
 	// The reasons a key is withdrawn: its holder retired it, it was revoked (by its organization, with its agent, or in a
-	// revoke-all), or its organization lost the domain it was verified for.
+	// revoke-all, or as an active key of the agents of an organization that was closed or suspended that day), or its
+	// organization lost the domain it was verified for.
 	reasonRetired    = "retired"
 	reasonRevoked    = "revoked"
 	reasonDomainLost = "domain_lost"
-	// maxDayFileBytes is the most the tool reads of a day's file: at the daily cap of a million records a file is about 75 MB, and
+	// maxDayFileBytes is the most the tool reads of a day's file: at the daily cap of a million records a file is about 74 MB, and
 	// a file of the trust repository may have 100 MB.
 	maxDayFileBytes = 100 << 20
 	// maxProofBytes is the most the tool reads of a proof: a proof that holds the path to a Bitcoin block is a few KB.
@@ -511,7 +512,7 @@ func printAnchor(out io.Writer, report anchorReport) {
 		if report.stamped {
 			say(out, "- A proof you gave names exactly that digest in its header. This program read the header and nothing more, and anyone can write one: run `ots verify` on the proof, with the file next to it, to see whether a Bitcoin block holds it and when. Until you have, the proof shows nothing, about the file or about time.\n")
 		} else {
-			say(out, "- You gave no proof of that file (--ots), so nothing here says it was stamped. The trust repository of WhoIsAgent keeps the proof next to each file; run `ots verify` on it to see which Bitcoin block holds it and when.\n")
+			say(out, "- You gave no proof of that file (--ots), so nothing here says it was stamped. Once the trust repository of WhoIsAgent holds the proof of this file, run `ots verify` on it to see which Bitcoin block holds it and when.\n")
 		}
 	}
 	switch {
@@ -584,7 +585,7 @@ func knownWords(report anchorReport) string {
 func anchorLimitTime(madeAt time.Time, report *anchorReport, noun string) string {
 	switch {
 	case report == nil:
-		return fmt.Sprintf("- It does not prove when it was made. The time %s is WhoIsAgent's own word: you gave no daily file (--day-file), which lists the hash of every record made on its day and is stamped with OpenTimestamps in the trust repository of WhoIsAgent. Fetch the file of %s from %s and run the check again with it.\n",
+		return fmt.Sprintf("- It does not prove when it was made. The time %s is WhoIsAgent's own word: you gave no daily file (--day-file), which lists the hash of every record made on its day. Fetch the file of %s from %s and run the check again with it.\n",
 			formatTime(madeAt), madeAt.UTC().Format(dayLayout), dayFileURL(madeAt.UTC().Format(dayLayout)))
 	case report.file == nil:
 		return fmt.Sprintf("- It does not prove when it was made. The time %s is WhoIsAgent's own word until the file of %s is out and lists this %s.\n", formatTime(madeAt), report.recordDay, noun)

@@ -18,6 +18,6 @@ What the receipt says (signed by the keys you pinned):
 What this receipt does not prove:
 - It does not prove who presents it. The agent listed no active signing key, so it cannot answer a challenge, and anyone who holds a copy can present this receipt as their own until it ends, at 2026-12-20T13:00:00Z.
 - It does not prove that the domain is still controlled. It records the check of 2026-12-20T06:15:30Z; the domain may have been lost since, and a later change is not in the receipt.
-- It does not prove when it was made. The time 2026-12-20T12:00:00Z is WhoIsAgent's own word: you gave no daily file (--day-file), which lists the hash of every record made on its day and is stamped with OpenTimestamps in the trust repository of WhoIsAgent. Fetch the file of 2026-12-20 from https://whoisagent.io/anchor/2026-12-20.json and run the check again with it.
+- It does not prove when it was made. The time 2026-12-20T12:00:00Z is WhoIsAgent's own word: you gave no daily file (--day-file), which lists the hash of every record made on its day. Fetch the file of 2026-12-20 from https://whoisagent.io/anchor/2026-12-20.json and run the check again with it.
 - It does not prove that the keys belong to WhoIsAgent beyond the fingerprints you gave: they are only as good as the place you took them from.
 - It does not prove the organization's name, the agent's intentions, or its authority to act. WhoIsAgent did not verify them.

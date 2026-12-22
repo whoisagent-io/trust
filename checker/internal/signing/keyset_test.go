@@ -2,6 +2,7 @@ package signing
 
 import (
 	"bytes"
+	"crypto/mldsa"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -107,8 +108,11 @@ func TestRecordHashIsTheNamedSHA256OfTheExactBytes(t *testing.T) {
 func TestKeySetRoundTripsThroughItsFile(t *testing.T) {
 	keys := newTestKeys(t)
 	original := keys.keySet(t)
-	compromised := testKeyOf(t, keys.ed, StatusActive, testWindowStart, testWindowEnd)
-	compromised.KeyID = "ed-bad"
+	badSigner, err := NewEd25519Signer("ed-bad", testSeedOf("ed-bad"))
+	if err != nil {
+		t.Fatalf("NewEd25519Signer ed-bad: %v", err)
+	}
+	compromised := testKeyOf(t, badSigner, StatusActive, testWindowStart, testWindowEnd)
 	compromised.Status = StatusCompromised
 	compromised.CompromisedSince = testIssuedAt
 	original.Keys = append(original.Keys, compromised)
@@ -209,6 +213,7 @@ func TestKeySetRefusesAnEntryThatBreaksARule(t *testing.T) {
 	}
 }
 
+// mustMarshalKeySet writes a key set as its file.
 func mustMarshalKeySet(tb testing.TB, keySet KeySet) []byte {
 	tb.Helper()
 	file, err := json.Marshal(keySet)
@@ -419,5 +424,83 @@ func TestSignersPlatformKeyIDFollowsFromTheAlgorithmAndTheSecretVersion(t *testi
 	}
 	if PlatformKeyID(AlgorithmEd25519, 1) == PlatformKeyID(AlgorithmMLDSA65, 1) || PlatformKeyID(AlgorithmEd25519, 1) == PlatformKeyID(AlgorithmEd25519, 2) {
 		t.Error("two different keys got one key id")
+	}
+}
+
+// TestKeySetRefusesOnePublicKeyUnderTwoKeyIds checks that a public key listed twice
+// under two kids is refused whatever the status of either entry, since a record is judged by the kid it names and one key would
+// then be valid under two dates and two statuses (a compromised kid and a clean one), and a set that lists a key once under each of two
+// kids of two other keys is accepted.
+func TestKeySetRefusesOnePublicKeyUnderTwoKeyIds(t *testing.T) {
+	keys := newTestKeys(t)
+	for _, first := range []Status{StatusActive, StatusNext, StatusRetired, StatusCompromised} {
+		for _, second := range []Status{StatusActive, StatusNext, StatusRetired, StatusCompromised} {
+			set := KeySet{Keys: []Key{testKeyOf(t, keys.ed, StatusActive, testWindowStart, testWindowEnd)}}
+			set.Keys[0].Status = first
+			twin := testKeyOf(t, keys.ed, StatusActive, testWindowStart, testWindowEnd)
+			twin.KeyID, twin.Status = "ed-twin", second
+			for _, key := range []*Key{&set.Keys[0], &twin} {
+				if key.Status == StatusCompromised {
+					key.CompromisedSince = testIssuedAt
+				}
+			}
+			set.Keys = append(set.Keys, twin)
+			file, err := json.Marshal(set)
+			if err != nil {
+				t.Fatalf("Marshal: %v", err)
+			}
+			if _, err := ParseKeySet(file); !errors.Is(err, ErrInvalidKeySet) || !strings.Contains(err.Error(), "another kid") {
+				t.Errorf("one key as %s and as %s: ParseKeySet = %v, want it refused for the second kid", first, second, err)
+			}
+			if err := set.Validate(); !errors.Is(err, ErrInvalidKeySet) {
+				t.Errorf("one key as %s and as %s: Validate = %v, want ErrInvalidKeySet", first, second, err)
+			}
+		}
+	}
+	if _, err := ParseKeySet(mustMarshalKeySet(t, keys.keySet(t))); err != nil {
+		t.Errorf("a set of four different keys: ParseKeySet = %v, want it accepted", err)
+	}
+}
+
+// TestKeySetRefusesAWeakKeyWhereItIsParsed checks that the rules that refuse a weak key for an agent
+// (a point of small order of Ed25519, a t1 of ML-DSA-65 with more than 128 small coefficients) hold where the key set is parsed
+// and where an entry is validated, so that a key set that lists such a key is refused as a whole, before any record is checked
+// with it, and an entry made from a private key is not.
+func TestKeySetRefusesAWeakKeyWhereItIsParsed(t *testing.T) {
+	keys := newTestKeys(t)
+	identity := make([]byte, ed25519PublicKeyLength)
+	identity[0] = 1
+	weakML := craftedMLDSA65Key(1, func(int) int { return 0 })
+	if _, err := mldsa.NewPublicKey(mldsa.MLDSA65(), weakML); err != nil {
+		t.Fatalf("the crafted key is not a public key of the scheme at all, so the test would pass for the wrong reason: %v", err)
+	}
+	// Each weak entry has a kid of its own, which no key of the good set uses, so that the set is refused for the weak key and not
+	// for a kid used twice; the refusal must name what makes the key weak.
+	for name, weak := range map[string]struct {
+		key    Key
+		reason string
+	}{
+		"the identity as an Ed25519 key": {func() Key {
+			key := testKeyOf(t, keys.edOther, StatusActive, testWindowStart, testWindowEnd)
+			key.KeyID, key.X, key.Fingerprint = "ed-weak", EncodeBase64URL(identity), Fingerprint(identity)
+			return key
+		}(), "small order"},
+		"an ML-DSA-65 key with a t1 of zeros": {func() Key {
+			key := testKeyOf(t, keys.mlOther, StatusActive, testWindowStart, testWindowEnd)
+			key.KeyID, key.Pub, key.Fingerprint = "ml-weak", EncodeBase64URL(weakML), Fingerprint(weakML)
+			return key
+		}(), "t1 has"},
+	} {
+		if err := weak.key.Validate(); !errors.Is(err, ErrInvalidKeySet) || !strings.Contains(err.Error(), weak.reason) {
+			t.Errorf("%s: Validate = %v, want ErrInvalidKeySet for %q", name, err, weak.reason)
+		}
+		set := keys.keySet(t)
+		set.Keys = append(set.Keys, weak.key)
+		if _, err := ParseKeySet(mustMarshalKeySet(t, set)); !errors.Is(err, ErrInvalidKeySet) || !strings.Contains(err.Error(), weak.reason) {
+			t.Errorf("%s in a key set of good keys: ParseKeySet = %v, want the whole set refused for %q", name, err, weak.reason)
+		}
+	}
+	if err := testKeyOf(t, keys.ed, StatusActive, testWindowStart, testWindowEnd).Validate(); err != nil {
+		t.Errorf("a key made from a private key: Validate = %v", err)
 	}
 }
