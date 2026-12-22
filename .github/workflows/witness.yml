@@ -1,0 +1,71 @@
+# The daily witness: it checks the served key set against the copy here, records the day files of https://whoisagent.io/anchor/ in
+# days/, and stamps each of them with OpenTimestamps. The README says what it proves and how to check it, and .github/witness/ holds the
+# scripts and their tests. Each step works on its own part whatever happened to the others, and any problem makes the run fail.
+name: witness
+
+on:
+  schedule:
+    # The service publishes the file of a day from 00:20 UTC of the next day. The minute is not a round one, when GitHub is busiest.
+    - cron: "23 1 * * *"
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/witness.yml
+      - .github/witness/**
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: witness
+  cancel-in-progress: false
+
+jobs:
+  witness:
+    if: github.repository == 'whoisagent-io/trust' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    permissions:
+      contents: write
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - name: Get the repository with its whole history
+        id: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check the served key set against the copy
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        run: python3 .github/witness/check_keys.py
+
+      - name: Pull the days that are due and compare the days that are held
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        run: python3 .github/witness/pull_days.py
+
+      # A new day is recorded before it is stamped, so that no trouble with the client or the calendars can lose it.
+      - name: Record the new days
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 .github/witness/record_days.py
+
+      - name: Install the OpenTimestamps client
+        id: client
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/ots"
+          "$RUNNER_TEMP/ots/bin/pip" install --quiet --disable-pip-version-check --require-hashes --only-binary :all: --no-deps -r .github/witness/ots-requirements.txt
+
+      - name: Stamp the new days and upgrade the pending proofs
+        if: ${{ !cancelled() && steps.client.outcome == 'success' }}
+        run: '"$RUNNER_TEMP/ots/bin/python" .github/witness/stamp_days.py'
+
+      - name: Record the proofs
+        if: ${{ !cancelled() && steps.client.outcome == 'success' }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 .github/witness/record_days.py

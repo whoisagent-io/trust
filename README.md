@@ -1,6 +1,6 @@
 # WhoIsAgent trust records
 
-This repository holds WhoIsAgent's published signing keys, and will hold a daily list of fingerprints of the records WhoIsAgent signs, so that anyone can check a WhoIsAgent receipt offline, long after it was issued.
+This repository holds WhoIsAgent's published signing keys, and, once its daily files start, a timestamped copy of each daily list of fingerprints of the records WhoIsAgent signs, so that anyone can check a WhoIsAgent receipt offline, long after it was issued.
 
 Service: https://whoisagent.io
 
@@ -34,6 +34,58 @@ The fingerprints above are built into it, and it refuses a key set that holds an
 4. Run your checker on the test vectors in [`checker/vectors/`](checker/vectors/). Their keys are for tests only.
 
 WhoIsAgent does not issue receipts yet. The guide for AI agents, https://whoisagent.io/docs/agents.md, says how to ask for one when it does.
+
+## Daily files
+
+WhoIsAgent publishes one file for each UTC day at `https://whoisagent.io/anchor/<yyyy-mm-dd>.json`. It lists the SHA-256 of every receipt and signed answer made on that day and the thumbprint of every signing key withdrawn on it. The [checker's README](checker/README.md) describes the format, and how to check a record against the file of its day.
+
+Every day, after 01:00 UTC, the workflow [`witness`](.github/workflows/witness.yml) runs on a machine of GitHub and:
+
+- copies the file of the day before, byte for byte, to `days/<yyyy-mm-dd>.json`, and every earlier file that is still missing, back to the start day;
+- stamps each new file with [OpenTimestamps](https://opentimestamps.org/) and keeps the proof next to it, as `days/<yyyy-mm-dd>.json.ots`. A new proof is pending: it names the calendars that promised to put it into the Bitcoin blockchain. A later run replaces it with the full proof, once a calendar has it;
+- compares every file it holds with the one WhoIsAgent serves, and with the version that was first recorded here;
+- compares the key set that WhoIsAgent serves with `whoisagent-keys.json`.
+
+It never changes or replaces a day file. When a file is missing, malformed or different, or the key sets differ, the run fails and says why: see the [list of runs](https://github.com/whoisagent-io/trust/actions/workflows/witness.yml). The start day is in [`.github/witness/start-day.txt`](.github/witness/start-day.txt). While that file is empty, no day is due, and the folder `days/` does not exist.
+
+### Checking a day file and its proof
+
+With `day` set to the day you want, such as `day=2027-01-15`:
+
+1. Take the file and its proof from here, and compare the file with the one WhoIsAgent serves:
+
+   ```sh
+   git clone https://github.com/whoisagent-io/trust && cd trust
+   curl -sS "https://whoisagent.io/anchor/$day.json" | cmp - "days/$day.json" && echo "the same file"
+   ```
+
+2. See that it was recorded once and not changed since. The output must be one commit, with an `A` (added) before the file:
+
+   ```sh
+   git log --format='%h %cI %an' --name-status -- "days/$day.json"
+   ```
+
+3. Check the proof with the OpenTimestamps client. It needs Python 3.11 or newer and the OpenSSL library, which it may not find on Windows: use WSL there.
+
+   ```sh
+   python3 -m venv ots && ots/bin/pip install opentimestamps-client==0.8.0
+   ots/bin/ots verify "days/$day.json.ots"
+   ```
+
+`ots verify` hashes `days/$day.json`, follows the proof to a Bitcoin block, and checks that block with a Bitcoin Core node of your own (a pruned node is enough). It finds a local node by its configuration, or takes one with `ots --bitcoin-node http://USER:PASS@127.0.0.1:8332/ verify ...`. It prints:
+
+- `Success! Bitcoin block ... attests existence as of ...`: the file existed by that date.
+- `Pending confirmation in Bitcoin blockchain`: the proof is not in a block yet, which usually takes some hours. Until then it is a promise of the calendars, and proves nothing.
+- `File does not match original!`: the file is not the one that was stamped. Do not rely on it.
+
+Without a node, `ots --no-bitcoin verify ...` prints the number of the block and the merkle root it must have, and exits with 1, since it checked nothing. Compare that merkle root with the block in a block explorer: the result is then as good as the explorer.
+
+### What this shows, and what it does not
+
+- A confirmed proof is a latest time: the file, and so each record it lists, existed when the block was made. It is not an earliest time, and not the time of a record.
+- The workflow does not check a proof against Bitcoin. It keeps what the calendars answer, and `ots verify` is the check.
+- The proof covers the file as it is. A record that WhoIsAgent left out of a file is not shown by it.
+- This repository belongs to WhoIsAgent. Its rules refuse a rewrite of the history of `main`, and an administrator could lift them. A clone of your own would show such a change, and a proof made later names a later block.
 
 ## Licence
 
