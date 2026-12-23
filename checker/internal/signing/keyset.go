@@ -23,7 +23,8 @@ const (
 	// StatusActive is the key that signs now.
 	StatusActive Status = "active"
 	// StatusNext is a key that is published and does not sign yet, so that a reviewer can pin it
-	// before its first signature (it is published at least 7 days before it signs).
+	// before its first signature (it is published at least 7 days before it signs, but for the key that is made the same day after a
+	// theft that the key set itself marks).
 	StatusNext Status = "next"
 	// StatusRetired is a key that no longer signs and is not known to be compromised.
 	StatusRetired Status = "retired"
