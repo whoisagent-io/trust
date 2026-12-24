@@ -393,8 +393,8 @@ func checkReceipt(record, keySetFile []byte, pins pinSet, at time.Time) (checked
 	case payload.Issuer != issuerURL:
 		return checkedReceipt{}, fmt.Errorf("the receipt names the issuer %s, and WhoIsAgent's is %s", safe(payload.Issuer), issuerURL)
 	case len(payload.Domain.Methods) == 0:
-		// A receipt says that the organization controls the host, which it proved in one of two places, so it lists at least one. The service makes
-		// no receipt while the latest check of the domain found the proof in neither, so a record whose list is empty (or null, or missing) is not
+		// A receipt says that the organization controls the host, which it proved in one of its four places, so it lists at least one. The service makes
+		// no receipt while the latest check of the domain found the proof in none, so a record whose list is empty (or null, or missing) is not
 		// one of its receipts, whatever its signatures say.
 		return checkedReceipt{}, errors.New("the payload is not a receipt: it lists no place where the proof of the domain was found (domain.methods is empty), and WhoIsAgent makes no receipt without one")
 	case payload.ExpiresAt <= payload.IssuedAt:
