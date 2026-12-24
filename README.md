@@ -33,7 +33,7 @@ The fingerprints above are built into it, and it refuses a key set that holds an
 3. Check the record's two signatures against the keys its header names, and that each key was valid at the record's issue time.
 4. Run your checker on the test vectors in [`checker/vectors/`](checker/vectors/). Their keys are for tests only.
 
-WhoIsAgent does not issue receipts yet. The guide for AI agents, https://whoisagent.io/docs/agents.md, says how to ask for one when it does.
+WhoIsAgent issues receipts and signed answers since 2026-12-23. The guide for AI agents, https://whoisagent.io/docs/agents.md, says how to ask for one.
 
 ## Daily files
 
@@ -46,7 +46,7 @@ Every day, after 01:00 UTC, the workflow [`witness`](.github/workflows/witness.y
 - compares every file it holds with the one WhoIsAgent serves, and with the version that was first recorded here;
 - compares the key set that WhoIsAgent serves with `whoisagent-keys.json`.
 
-It never changes or replaces a day file. When a file is missing, malformed or different, or the key sets differ, the run fails and says why: see the [list of runs](https://github.com/whoisagent-io/trust/actions/workflows/witness.yml). The start day is in [`.github/witness/start-day.txt`](.github/witness/start-day.txt). While that file is empty, no day is due, and the folder `days/` does not exist.
+It never changes or replaces a day file. When a file is missing, malformed or different, or the key sets differ, the run fails and says why: see the [list of runs](https://github.com/whoisagent-io/trust/actions/workflows/witness.yml). The start day is in [`.github/witness/start-day.txt`](.github/witness/start-day.txt). The first file is that of 2026-12-23: no earlier day has one.
 
 ### Checking a day file and its proof
 
