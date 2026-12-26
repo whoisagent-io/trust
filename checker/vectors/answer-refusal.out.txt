@@ -1,4 +1,4 @@
-GENUINE, BUT THE CHECK DID NOT PASS: this is a signed answer, signed by keys with the fingerprints you gave, and it has not changed since, and it records a check that was refused. It is WhoIsAgent's only if those are the fingerprints that WhoIsAgent published.
+GENUINE, BUT THE CHECK DID NOT PASS: this is a signed answer, signed by keys with the fingerprints you gave, and it has not changed since, and it records a check that was refused. It is whoisAgent.io's only if those are the fingerprints that whoisAgent.io published.
 
 Also not checked, which the exit code 3 does not say:
 - whether the answer is to your check, by its nonce: you gave no --nonce, so the nonce in the answer was not compared with the one you sent.
@@ -17,8 +17,8 @@ What the answer says (signed by the keys you pinned):
 
 What this signed answer does not prove:
 - It says what this check found at 2026-12-21T08:30:00Z, and nothing later. A credential can be revoked, an agent disabled and a domain lost after that moment, and a later change is not in the answer.
-- It does not prove that it answers the check you made: you gave neither --nonce nor --called or --own-address, so this program did not compare the nonce and the address in the answer with the nonce and the address you sent. Compare them yourself. The address is in the form WhoIsAgent compares: the scheme and the host in lower case, the host as an A-label, no :443, and one slash at the end taken off (a bare host ends in /). An answer to another check, with another nonce or address, is no answer to yours.
+- It does not prove that it answers the check you made: you gave neither --nonce nor --called or --own-address, so this program did not compare the nonce and the address in the answer with the nonce and the address you sent. Compare them yourself. The address is in the form whoisAgent.io compares: the scheme and the host in lower case, the host as an A-label, no :443, and one slash at the end taken off (a bare host ends in /). An answer to another check, with another nonce or address, is no answer to yours.
 - A refusal says only that this check, with this nonce and address, was refused for this reason. It does not say anything of the agent, the organization or the credential beyond that, and it is not a verification.
-- It does not prove when it was made. The time 2026-12-21T08:30:00Z is WhoIsAgent's own word: you gave no daily file (--day-file), which lists the hash of every record made on its day. Fetch the file of 2026-12-21 from https://whoisagent.io/anchor/2026-12-21.json and run the check again with it.
-- It does not prove that the keys belong to WhoIsAgent beyond the fingerprints you gave: they are only as good as the place you took them from.
-- It does not prove the organization's name, the agent's intentions, or its authority to act. WhoIsAgent did not verify them.
+- It does not prove when it was made. The time 2026-12-21T08:30:00Z is whoisAgent.io's own word: you gave no daily file (--day-file), which lists the hash of every record made on its day. Fetch the file of 2026-12-21 from https://whoisagent.io/anchor/2026-12-21.json and run the check again with it.
+- It does not prove that the keys belong to whoisAgent.io beyond the fingerprints you gave: they are only as good as the place you took them from.
+- It does not prove the organization's name, the agent's intentions, or its authority to act. whoisAgent.io did not verify them.

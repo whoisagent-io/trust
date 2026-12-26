@@ -101,7 +101,7 @@ func checkAnswer(record, keySetFile []byte, pins pinSet, at time.Time) (checkedA
 	case payload.Version != receiptVersion:
 		return checkedAnswer{}, fmt.Errorf("this checker reads version %d of the signed answer and this one is version %d: use a checker that knows it", receiptVersion, payload.Version)
 	case payload.Issuer != issuerURL:
-		return checkedAnswer{}, fmt.Errorf("the signed answer names the issuer %s, and WhoIsAgent's is %s", safe(payload.Issuer), issuerURL)
+		return checkedAnswer{}, fmt.Errorf("the signed answer names the issuer %s, and whoisAgent.io's is %s", safe(payload.Issuer), issuerURL)
 	case payload.CheckedAt != formatTime(madeAt):
 		return checkedAnswer{}, errors.New("the signed answer names two different times for the check")
 	case madeAt.After(at.Add(clockSkew)):
@@ -118,7 +118,7 @@ func checkAnswer(record, keySetFile []byte, pins pinSet, at time.Time) (checkedA
 	case *payload.Verified && len(payload.Domain.Methods) == 0:
 		// A signed answer of a check that passed says that the domain was proven: a check made while the latest check of the domain found
 		// no proof is answered with no receipt, so a signed answer that lists no place is not one the service signs.
-		return checkedAnswer{}, errors.New("the payload is not a signed answer: a check that passed lists no place where the proof of the domain was found (domain.methods is empty), and WhoIsAgent signs no such answer")
+		return checkedAnswer{}, errors.New("the payload is not a signed answer: a check that passed lists no place where the proof of the domain was found (domain.methods is empty), and whoisAgent.io signs no such answer")
 	case !*payload.Verified && (payload.Error == nil || payload.Error.Code == ""):
 		return checkedAnswer{}, errors.New("the payload is not a signed answer: a check that was refused has no error code")
 	}
@@ -133,8 +133,8 @@ func runAnswer(args []string, stdout, stderr io.Writer, now func() time.Time) in
 	keysFile := flags.String("keys", "", "the key set file, as served at /.well-known/whoisagent-keys.json")
 	atText := flags.String("at", "", "the time of the check, RFC 3339; now when left out")
 	nonce := flags.String("nonce", "", "the nonce you sent with your check: the answer must hold it, or it is the answer to another check")
-	called := flags.String("called", "", "the address you called, as WhoIsAgent writes it, or none: the answer must hold it (give it, or --own-address, not both)")
-	ownAddress := flags.String("own-address", "", "your own address, as WhoIsAgent writes it: the answer must hold it (give it, or --called, not both)")
+	called := flags.String("called", "", "the address you called, as whoisAgent.io writes it, or none: the answer must hold it (give it, or --own-address, not both)")
+	ownAddress := flags.String("own-address", "", "your own address, as whoisAgent.io writes it: the answer must hold it (give it, or --called, not both)")
 	var dayFiles, proofs stringList
 	flags.Var(&dayFiles, "day-file", "the daily file of the anchor of the day of the signed answer, https://whoisagent.io/anchor/<yyyy-mm-dd>.json")
 	flags.Var(&proofs, "ots", "the OpenTimestamps proof (.ots) of a daily file; give it once for each file")
@@ -212,24 +212,24 @@ func relayProtectionWords(level string) string {
 func printAnswer(out io.Writer, answer checkedAnswer, pins pinSet, anchored *anchorReport, expected expectedCheck) {
 	payload := answer.payload
 	madeAt := time.Unix(payload.IssuedAt, 0).UTC()
-	// As for a receipt, the report says WhoIsAgent signed the answer only when the pins are the ones built in: with pins the
-	// reviewer gave, it is signed by the keys of those fingerprints, which are WhoIsAgent's only if WhoIsAgent published them.
+	// As for a receipt, the report says whoisagent signed the answer only when the pins are the ones built in: with pins the
+	// reviewer gave, it is signed by the keys of those fingerprints, which are whoisagent's only if whoisagent published them.
 	gaps := answerNotChecked(expected, anchored)
 	switch {
 	case answer.passed() && len(gaps) > 0 && pins.builtIn:
-		printIncomplete(out, "this is a signed answer of WhoIsAgent to a check that passed, and it has not changed since.", gaps)
+		printIncomplete(out, "this is a signed answer of whoisAgent.io to a check that passed, and it has not changed since.", gaps)
 		say(out, "\n")
 	case answer.passed() && len(gaps) > 0:
-		printIncomplete(out, "this is a signed answer to a check that passed, signed by keys with the fingerprints you gave, and it has not changed since. It is WhoIsAgent's only if those are the fingerprints that WhoIsAgent published.", gaps)
+		printIncomplete(out, "this is a signed answer to a check that passed, signed by keys with the fingerprints you gave, and it has not changed since. It is whoisAgent.io's only if those are the fingerprints that whoisAgent.io published.", gaps)
 		say(out, "\n")
 	case answer.passed() && pins.builtIn:
-		say(out, "ACCEPTED: this is a signed answer of WhoIsAgent to a check that passed, and it has not changed since.\n\n")
+		say(out, "ACCEPTED: this is a signed answer of whoisAgent.io to a check that passed, and it has not changed since.\n\n")
 	case answer.passed():
-		say(out, "ACCEPTED: this is a signed answer to a check that passed, signed by keys with the fingerprints you gave, and it has not changed since. It is WhoIsAgent's only if those are the fingerprints that WhoIsAgent published.\n\n")
+		say(out, "ACCEPTED: this is a signed answer to a check that passed, signed by keys with the fingerprints you gave, and it has not changed since. It is whoisAgent.io's only if those are the fingerprints that whoisAgent.io published.\n\n")
 	case pins.builtIn:
-		say(out, "GENUINE, BUT THE CHECK DID NOT PASS: this is a signed answer of WhoIsAgent, and it has not changed since, and it records a check that was refused.\n\n")
+		say(out, "GENUINE, BUT THE CHECK DID NOT PASS: this is a signed answer of whoisAgent.io, and it has not changed since, and it records a check that was refused.\n\n")
 	default:
-		say(out, "GENUINE, BUT THE CHECK DID NOT PASS: this is a signed answer, signed by keys with the fingerprints you gave, and it has not changed since, and it records a check that was refused. It is WhoIsAgent's only if those are the fingerprints that WhoIsAgent published.\n\n")
+		say(out, "GENUINE, BUT THE CHECK DID NOT PASS: this is a signed answer, signed by keys with the fingerprints you gave, and it has not changed since, and it records a check that was refused. It is whoisAgent.io's only if those are the fingerprints that whoisAgent.io published.\n\n")
 	}
 	if !answer.passed() && len(gaps) > 0 {
 		// A refused check ends in the exit code 3, which does not say that the answer is to the reviewer's check either, or that
@@ -245,8 +245,8 @@ func printAnswer(out io.Writer, answer checkedAnswer, pins pinSet, anchored *anc
 	say(out, "- Its type is %s, and both keys were valid, by the dates of the key set, when it was made.\n", answer.verified.Typ)
 	say(out, "- It is version %d from %s, it was not made in the future, and it holds a check id of 16 bytes.\n", payload.Version, payload.Issuer)
 	if pins.builtIn {
-		say(out, "- Every key of the key set has a fingerprint that is built into this program: one of the %d that WhoIsAgent had published when it was built.\n", len(pins.fingerprints))
-		say(out, "\nWhat the answer says (WhoIsAgent's own record, signed by it):\n")
+		say(out, "- Every key of the key set has a fingerprint that is built into this program: one of the %d that whoisAgent.io had published when it was built.\n", len(pins.fingerprints))
+		say(out, "\nWhat the answer says (whoisAgent.io's own record, signed by it):\n")
 	} else {
 		say(out, "- Every key of the key set has a fingerprint that you gave with --key-fingerprint, which replaced the ones built into this program.\n")
 		say(out, "\nWhat the answer says (signed by the keys you pinned):\n")
@@ -312,7 +312,7 @@ func printPassedAnswer(out io.Writer, payload answerPayload) {
 	case payload.Audience != "":
 		say(out, "- The credential names the audience %s.\n", safe(payload.Audience))
 	}
-	say(out, "- The organization controls the host %s, whose proof has the status %s; it was found in these places at the last check: %s. The organization became its verified holder at %s, and WhoIsAgent last checked the proof at %s.\n",
+	say(out, "- The organization controls the host %s, whose proof has the status %s; it was found in these places at the last check: %s. The organization became its verified holder at %s, and whoisAgent.io last checked the proof at %s.\n",
 		safe(payload.Domain.Host), safe(payload.Domain.Status), listOrNone(payload.Domain.Methods), safe(payload.Domain.VerifiedAt), safe(payload.Domain.LastCheckedAt))
 	if payload.Domain.SharedPlatform {
 		say(out, "- The host is a name on a shared platform, where anyone can get one.\n")
@@ -340,11 +340,11 @@ func printAnswerLimits(out io.Writer, answer checkedAnswer, pins pinSet, anchore
 	say(out, "%s", anchorLimitTime(time.Unix(payload.IssuedAt, 0), anchored, "signed answer"))
 	say(out, "%s", anchorLimitSource(anchored))
 	if pins.builtIn {
-		say(out, "- It does not prove that the keys belong to WhoIsAgent beyond the fingerprints built into this program, which WhoIsAgent had published when it was built: a copy of this program that you did not build yourself from the source is only as good as the place you got it, and a key that WhoIsAgent adds later is refused by this build.\n")
+		say(out, "- It does not prove that the keys belong to whoisAgent.io beyond the fingerprints built into this program, which whoisAgent.io had published when it was built: a copy of this program that you did not build yourself from the source is only as good as the place you got it, and a key that whoisAgent.io adds later is refused by this build.\n")
 	} else {
-		say(out, "- It does not prove that the keys belong to WhoIsAgent beyond the fingerprints you gave: they are only as good as the place you took them from.\n")
+		say(out, "- It does not prove that the keys belong to whoisAgent.io beyond the fingerprints you gave: they are only as good as the place you took them from.\n")
 	}
-	say(out, "- It does not prove the organization's name, the agent's intentions, or its authority to act. WhoIsAgent did not verify them.\n")
+	say(out, "- It does not prove the organization's name, the agent's intentions, or its authority to act. whoisAgent.io did not verify them.\n")
 }
 
 // expectedCheck is what the reviewer says of the check it made, with --nonce and --called or --own-address, named as the
@@ -386,12 +386,12 @@ func (expected expectedCheck) matches(payload answerPayload) error {
 	case expected.called != nil && payload.Called == nil:
 		return fmt.Errorf("you gave the address you called, %s, and the answer holds %s: it is the answer to another check", safe(*expected.called), heldAddress(payload))
 	case expected.called != nil && *expected.called != *payload.Called:
-		return fmt.Errorf("the answer holds the address you called %s, and you gave %s: it is the answer to another check, or the address is not in the form WhoIsAgent compares (the scheme and the host in lower case, the host as an A-label, no :443, one slash at the end taken off)",
+		return fmt.Errorf("the answer holds the address you called %s, and you gave %s: it is the answer to another check, or the address is not in the form whoisAgent.io compares (the scheme and the host in lower case, the host as an A-label, no :443, one slash at the end taken off)",
 			safe(*payload.Called), safe(*expected.called))
 	case expected.ownAddress != nil && payload.OwnAddress == nil:
 		return fmt.Errorf("you gave your own address, %s, and the answer holds %s: it is the answer to another check", safe(*expected.ownAddress), heldAddress(payload))
 	case expected.ownAddress != nil && *expected.ownAddress != *payload.OwnAddress:
-		return fmt.Errorf("the answer holds the own address %s, and you gave %s: it is the answer to another check, or the address is not in the form WhoIsAgent compares (the scheme and the host in lower case, the host as an A-label, no :443, one slash at the end taken off)",
+		return fmt.Errorf("the answer holds the own address %s, and you gave %s: it is the answer to another check, or the address is not in the form whoisAgent.io compares (the scheme and the host in lower case, the host as an A-label, no :443, one slash at the end taken off)",
 			safe(*payload.OwnAddress), safe(*expected.ownAddress))
 	}
 	return nil
@@ -472,7 +472,7 @@ func answerNotChecked(expected expectedCheck, anchored *anchorReport) []string {
 
 // limit is the sentence of the limits that speaks of whose check the answer is, which depends on what was compared with what.
 func (expected expectedCheck) limit() string {
-	const form = "The address is in the form WhoIsAgent compares: the scheme and the host in lower case, the host as an A-label, no :443, and one slash at the end taken off (a bare host ends in /). "
+	const form = "The address is in the form whoisAgent.io compares: the scheme and the host in lower case, the host as an A-label, no :443, and one slash at the end taken off (a bare host ends in /). "
 	const another = "An answer to another check, with another nonce or address, is no answer to yours.\n"
 	switch {
 	case expected.nonce != nil && (expected.called != nil || expected.ownAddress != nil):

@@ -16,7 +16,7 @@ import (
 	"github.com/whoisagent-io/trust/checker/internal/signing"
 )
 
-// The daily file of the anchor: every day, from 00:20 UTC, WhoIsAgent publishes the file of the
+// The daily file of the anchor: every day, from 00:20 UTC, whoisagent publishes the file of the
 // UTC day that ended at https://whoisagent.io/anchor/<yyyy-mm-dd>.json. It lists the hash of every receipt and signed
 // answer made on that day and the thumbprint of every signing key withdrawn on it, and nothing else (no host,
 // organization, agent or contact). Once the trust repository holds a copy of a file, its SHA-256 is stamped with
@@ -505,14 +505,14 @@ func reasonWords(reason string) string {
 func printAnchor(out io.Writer, report anchorReport) {
 	say(out, "\nThe daily files you gave (%s and %s):\n", counted(report.files, "file"), counted(report.proofs, "proof"))
 	if report.file == nil {
-		say(out, "- NOT YET ANCHORED: you gave no file for %s, the UTC day this record says it was made. The file of a day is published after the day has ended, from 00:20 UTC on the next day, at %s: if WhoIsAgent answers 404 for it, the day has no file, and nothing but WhoIsAgent's own word says when this record was made. Check again once the file is out; a day that still has no file three days after it began will never have one.\n", report.recordDay, dayFileURL(report.recordDay))
+		say(out, "- NOT YET ANCHORED: you gave no file for %s, the UTC day this record says it was made. The file of a day is published after the day has ended, from 00:20 UTC on the next day, at %s: if whoisAgent.io answers 404 for it, the day has no file, and nothing but whoisAgent.io's own word says when this record was made. Check again once the file is out; a day that still has no file three days after it began will never have one.\n", report.recordDay, dayFileURL(report.recordDay))
 	} else {
 		say(out, "- The file of %s lists this record: the SHA-256 of its exact bytes, %s, is one of the %d record hashes in the file, so, by the account of this file, the record was made that day and its hash was written down before the file was published.\n", report.recordDay, report.recordHash, len(report.file.records))
 		say(out, "- The SHA-256 of that file is %s.\n", report.file.sumText())
 		if report.stamped {
 			say(out, "- A proof you gave names exactly that digest in its header. This program read the header and nothing more, and anyone can write one: run `ots verify` on the proof, with the file next to it, to see whether a Bitcoin block holds it and when. Until you have, the proof shows nothing, about the file or about time.\n")
 		} else {
-			say(out, "- You gave no proof of that file (--ots), so nothing here says it was stamped. Once the trust repository of WhoIsAgent holds the proof of this file, run `ots verify` on it to see which Bitcoin block holds it and when.\n")
+			say(out, "- You gave no proof of that file (--ots), so nothing here says it was stamped. Once the trust repository of whoisAgent.io holds the proof of this file, run `ots verify` on it to see which Bitcoin block holds it and when.\n")
 		}
 	}
 	switch {
@@ -585,12 +585,12 @@ func knownWords(report anchorReport) string {
 func anchorLimitTime(madeAt time.Time, report *anchorReport, noun string) string {
 	switch {
 	case report == nil:
-		return fmt.Sprintf("- It does not prove when it was made. The time %s is WhoIsAgent's own word: you gave no daily file (--day-file), which lists the hash of every record made on its day. Fetch the file of %s from %s and run the check again with it.\n",
+		return fmt.Sprintf("- It does not prove when it was made. The time %s is whoisAgent.io's own word: you gave no daily file (--day-file), which lists the hash of every record made on its day. Fetch the file of %s from %s and run the check again with it.\n",
 			formatTime(madeAt), madeAt.UTC().Format(dayLayout), dayFileURL(madeAt.UTC().Format(dayLayout)))
 	case report.file == nil:
-		return fmt.Sprintf("- It does not prove when it was made. The time %s is WhoIsAgent's own word until the file of %s is out and lists this %s.\n", formatTime(madeAt), report.recordDay, noun)
+		return fmt.Sprintf("- It does not prove when it was made. The time %s is whoisAgent.io's own word until the file of %s is out and lists this %s.\n", formatTime(madeAt), report.recordDay, noun)
 	case !report.stamped:
-		return fmt.Sprintf("- It does not prove when it was made beyond the daily file, which is WhoIsAgent's own word until a proof stamps it and `ots verify` has confirmed the proof: the file lists this %s for %s, and a stamp that is confirmed shows that the file, and so the %s, existed by the time of its Bitcoin block.\n", noun, report.recordDay, noun)
+		return fmt.Sprintf("- It does not prove when it was made beyond the daily file, which is whoisAgent.io's own word until a proof stamps it and `ots verify` has confirmed the proof: the file lists this %s for %s, and a stamp that is confirmed shows that the file, and so the %s, existed by the time of its Bitcoin block.\n", noun, report.recordDay, noun)
 	default:
 		return fmt.Sprintf("- It does not prove when it was made beyond what `ots verify` finds for the proof of the file of %s, which this program did not read: if it confirms, this %s existed by the time of the Bitcoin block that holds the proof. That is a latest time, not an earliest one, and it is the time of the block, not of the %s.\n", report.recordDay, noun, noun)
 	}
@@ -608,13 +608,13 @@ func anchorLimitWithdrawn(report *anchorReport) string {
 	}
 }
 
-// anchorLimitSource is the limit of the daily files themselves, when some were given: nothing signs them, so they are WhoIsAgent's
-// only if the reviewer took them from WhoIsAgent. It is empty when no file was given.
+// anchorLimitSource is the limit of the daily files themselves, when some were given: nothing signs them, so they are whoisagent's
+// only if the reviewer took them from whoisagent. It is empty when no file was given.
 func anchorLimitSource(report *anchorReport) string {
 	if report == nil {
 		return ""
 	}
-	return fmt.Sprintf("- It does not prove that the daily files and proofs you gave are WhoIsAgent's: nothing in them is signed, and this program reads what it is given. Take each file yourself from %s or from the trust repository of WhoIsAgent, and its proof from that repository, never from the one who gives you the record: a file that leaves a withdrawal out, or lists a record that WhoIsAgent never made, is easy to write.\n", dayFileURL("<yyyy-mm-dd>"))
+	return fmt.Sprintf("- It does not prove that the daily files and proofs you gave are whoisAgent.io's: nothing in them is signed, and this program reads what it is given. Take each file yourself from %s or from the trust repository of whoisAgent.io, and its proof from that repository, never from the one who gives you the record: a file that leaves a withdrawal out, or lists a record that whoisAgent.io never made, is easy to write.\n", dayFileURL("<yyyy-mm-dd>"))
 }
 
 // keysNotWithdrawn returns the keys that no file the report read lists as withdrawn.

@@ -1,4 +1,4 @@
-ACCEPTED: this receipt is signed by keys with the fingerprints you gave, and it has not changed since. It is WhoIsAgent's only if those are the fingerprints that WhoIsAgent published.
+ACCEPTED: this receipt is signed by keys with the fingerprints you gave, and it has not changed since. It is whoisAgent.io's only if those are the fingerprints that whoisAgent.io published.
 
 What was checked, at 2026-12-20T12:30:00Z:
 - It is signed twice, once with Ed25519 and once with ML-DSA-65, by the keys whoisagent-test-ed25519-v1 and whoisagent-test-ml-dsa-65-v1, and both signatures verify.
@@ -9,15 +9,15 @@ What was checked, at 2026-12-20T12:30:00Z:
 What the receipt says (signed by the keys you pinned):
 - Made at 2026-12-20T12:00:00Z, and good until 2026-12-20T13:00:00Z. Its id is zc3Nzc3Nzc3Nzc3Nzc3NzQ.
 - The organization org_0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefg controls the host agents.example.test. It proved this when it signed up, at 2026-12-01T09:00:00Z.
-- WhoIsAgent last checked the proof of the host at 2026-12-20T06:15:30Z, and found it in these places: dns_txt.
+- whoisAgent.io last checked the proof of the host at 2026-12-20T06:15:30Z, and found it in these places: dns_txt.
 - The agent is wia_abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ, an agent of that organization.
 - The agent's signing keys, each named by its thumbprint:
   - sha256:117bb75084b1cf7a782303480f69f13d3dc8e3e20f9e424290441db077409a74 (ML-DSA-65): retired, registered 2026-12-02T09:00:00Z, retired 2026-12-15T12:00:00Z
-- Its statement reads: This receipt records what WhoIsAgent confirmed at iat: the organization that controls the host in host was verified, and its agent in agent_id had no active signing key, so signing_keys holds none that is active. The domain was last checked at 2026-12-20T06:15:30Z. It does not prove that the domain is still controlled. It does not prove who presents it: this agent has no active signing key, so it cannot sign a challenge of your own, and anyone who holds a copy can present this receipt as their own until it ends, at most one hour after iat. WhoIsAgent did not verify the organization's name, the agent's intentions, or its authority to act.
+- Its statement reads: This receipt records what whoisAgent.io confirmed at iat: the organization that controls the host in host was verified, and its agent in agent_id had no active signing key, so signing_keys holds none that is active. The domain was last checked at 2026-12-20T06:15:30Z. It does not prove that the domain is still controlled. It does not prove who presents it: this agent has no active signing key, so it cannot sign a challenge of your own, and anyone who holds a copy can present this receipt as their own until it ends, at most one hour after iat. whoisAgent.io did not verify the organization's name, the agent's intentions, or its authority to act.
 
 What this receipt does not prove:
 - It does not prove who presents it. The agent listed no active signing key, so it cannot answer a challenge, and anyone who holds a copy can present this receipt as their own until it ends, at 2026-12-20T13:00:00Z.
 - It does not prove that the domain is still controlled. It records the check of 2026-12-20T06:15:30Z; the domain may have been lost since, and a later change is not in the receipt.
-- It does not prove when it was made. The time 2026-12-20T12:00:00Z is WhoIsAgent's own word: you gave no daily file (--day-file), which lists the hash of every record made on its day. Fetch the file of 2026-12-20 from https://whoisagent.io/anchor/2026-12-20.json and run the check again with it.
-- It does not prove that the keys belong to WhoIsAgent beyond the fingerprints you gave: they are only as good as the place you took them from.
-- It does not prove the organization's name, the agent's intentions, or its authority to act. WhoIsAgent did not verify them.
+- It does not prove when it was made. The time 2026-12-20T12:00:00Z is whoisAgent.io's own word: you gave no daily file (--day-file), which lists the hash of every record made on its day. Fetch the file of 2026-12-20 from https://whoisagent.io/anchor/2026-12-20.json and run the check again with it.
+- It does not prove that the keys belong to whoisAgent.io beyond the fingerprints you gave: they are only as good as the place you took them from.
+- It does not prove the organization's name, the agent's intentions, or its authority to act. whoisAgent.io did not verify them.

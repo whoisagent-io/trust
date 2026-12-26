@@ -1,12 +1,12 @@
-# WhoIsAgent trust records
+# whoisAgent.io trust records
 
-This repository holds WhoIsAgent's published signing keys, and, once its daily files start, a timestamped copy of each daily list of fingerprints of the records WhoIsAgent signs, so that anyone can check a WhoIsAgent receipt offline, long after it was issued.
+This repository holds whoisAgent.io's published signing keys, and, once its daily files start, a timestamped copy of each daily list of fingerprints of the records whoisAgent.io signs, so that anyone can check a whoisAgent.io receipt offline, long after it was issued.
 
 Service: https://whoisagent.io
 
 ## Signing keys
 
-`whoisagent-keys.json` is a copy of the key set that WhoIsAgent serves at https://whoisagent.io/.well-known/whoisagent-keys.json. Every record WhoIsAgent signs carries two signatures, one with each algorithm below, and a checker accepts it only when both are valid under keys that were valid when the record was issued.
+`whoisagent-keys.json` is a copy of the key set that whoisAgent.io serves at https://whoisagent.io/.well-known/whoisagent-keys.json. Every record whoisAgent.io signs carries two signatures, one with each algorithm below, and a checker accepts it only when both are valid under keys that were valid when the record was issued.
 
 | kid | Algorithm | Fingerprint |
 | --- | --- | --- |
@@ -15,7 +15,7 @@ Service: https://whoisagent.io
 
 The fingerprint is `sha256:` and the SHA-256 hash, in hex, of the raw public key (the decoded `x` for Ed25519, the decoded `pub` for ML-DSA-65).
 
-The key set is append-only: a key is never removed and its public key never changes. A key that is replaced stays listed with its dates, so records signed with it can still be checked. If the key set served by WhoIsAgent and this copy ever disagree, trust neither until the difference is explained.
+The key set is append-only: a key is never removed and its public key never changes. A key that is replaced stays listed with its dates, so records signed with it can still be checked. If the key set served by whoisAgent.io and this copy ever disagree, trust neither until the difference is explained.
 
 ## Checking a record offline
 
@@ -33,18 +33,18 @@ The fingerprints above are built into it, and it refuses a key set that holds an
 3. Check the record's two signatures against the keys its header names, and that each key was valid at the record's issue time.
 4. Run your checker on the test vectors in [`checker/vectors/`](checker/vectors/). Their keys are for tests only.
 
-WhoIsAgent issues receipts and signed answers since 2026-12-23. The guide for AI agents, https://whoisagent.io/docs/agents.md, says how to ask for one.
+whoisAgent.io issues receipts and signed answers since 2026-12-23. The guide for AI agents, https://whoisagent.io/docs/agents.md, says how to ask for one.
 
 ## Daily files
 
-WhoIsAgent publishes one file for each UTC day at `https://whoisagent.io/anchor/<yyyy-mm-dd>.json`. It lists the SHA-256 of every receipt and signed answer made on that day and the thumbprint of every signing key withdrawn on it. The [checker's README](checker/README.md) describes the format, and how to check a record against the file of its day.
+whoisAgent.io publishes one file for each UTC day at `https://whoisagent.io/anchor/<yyyy-mm-dd>.json`. It lists the SHA-256 of every receipt and signed answer made on that day and the thumbprint of every signing key withdrawn on it. The [checker's README](checker/README.md) describes the format, and how to check a record against the file of its day.
 
 Every day, after 01:00 UTC, the workflow [`witness`](.github/workflows/witness.yml) runs on a machine of GitHub and:
 
 - copies the file of the day before, byte for byte, to `days/<yyyy-mm-dd>.json`, and every earlier file that is still missing, back to the start day;
 - stamps each new file with [OpenTimestamps](https://opentimestamps.org/) and keeps the proof next to it, as `days/<yyyy-mm-dd>.json.ots`. A new proof is pending: it names the calendars that promised to put it into the Bitcoin blockchain. A later run replaces it with the full proof, once a calendar has it;
-- compares every file it holds with the one WhoIsAgent serves, and with the version that was first recorded here;
-- compares the key set that WhoIsAgent serves with `whoisagent-keys.json`.
+- compares every file it holds with the one whoisAgent.io serves, and with the version that was first recorded here;
+- compares the key set that whoisAgent.io serves with `whoisagent-keys.json`.
 
 It never changes or replaces a day file. When a file is missing, malformed or different, or the key sets differ, the run fails and says why: see the [list of runs](https://github.com/whoisagent-io/trust/actions/workflows/witness.yml). The start day is in [`.github/witness/start-day.txt`](.github/witness/start-day.txt). The first file is that of 2026-12-23: no earlier day has one.
 
@@ -52,7 +52,7 @@ It never changes or replaces a day file. When a file is missing, malformed or di
 
 With `day` set to the day you want, such as `day=2027-01-15`:
 
-1. Take the file and its proof from here, and compare the file with the one WhoIsAgent serves:
+1. Take the file and its proof from here, and compare the file with the one whoisAgent.io serves:
 
    ```sh
    git clone https://github.com/whoisagent-io/trust && cd trust
@@ -84,9 +84,9 @@ Without a node, `ots --no-bitcoin verify ...` prints the number of the block and
 
 - A confirmed proof is a latest time: the file, and so each record it lists, existed when the block was made. It is not an earliest time, and not the time of a record.
 - The workflow does not check a proof against Bitcoin. It keeps what the calendars answer, and `ots verify` is the check.
-- The proof covers the file as it is. A record that WhoIsAgent left out of a file is not shown by it.
-- This repository belongs to WhoIsAgent. Its rules refuse a rewrite of the history of `main`, and an administrator could lift them. A clone of your own would show such a change, and a proof made later names a later block.
+- The proof covers the file as it is. A record that whoisAgent.io left out of a file is not shown by it.
+- This repository belongs to whoisAgent.io. Its rules refuse a rewrite of the history of `main`, and an administrator could lift them. A clone of your own would show such a change, and a proof made later names a later block.
 
 ## Licence
 
-The folder `checker/` is under the Apache License 2.0 (`checker/LICENSE`), Copyright 2026 WhoIsAgent.
+The folder `checker/` is under the Apache License 2.0 (`checker/LICENSE`), Copyright 2026 whoisAgent.io.

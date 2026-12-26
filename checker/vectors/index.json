@@ -140,7 +140,7 @@
       "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
     ],
     "refusal": "lists no place where the proof of the domain was found",
-    "note": "The valid receipt with the list domain.methods empty, signed again with both keys, so that the empty list is its only fault: a receipt says that the organization controls the host, which it proved in one of its four places, and WhoIsAgent makes no receipt while the latest check of the domain found the proof in none of them."
+    "note": "The valid receipt with the list domain.methods empty, signed again with both keys, so that the empty list is its only fault: a receipt says that the organization controls the host, which it proved in one of its four places, and whoisAgent.io makes no receipt while the latest check of the domain found the proof in none of them."
   },
   {
     "name": "a receipt of an agent with no active signing key that lasts an hour and one second",
@@ -303,7 +303,7 @@
       "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
     ],
     "refusal": "lists no place where the proof of the domain was found",
-    "note": "The signed answer of a check that passed with the list domain.methods empty, signed again with both keys, so that the empty list is its only fault: a signed answer says that the domain was proven, and WhoIsAgent signs no answer of a check that passed while the latest check of the domain found no proof."
+    "note": "The signed answer of a check that passed with the list domain.methods empty, signed again with both keys, so that the empty list is its only fault: a signed answer says that the domain was proven, and whoisAgent.io signs no answer of a check that passed while the latest check of the domain found no proof."
   },
   {
     "name": "a signed answer checked as a receipt",

@@ -1,4 +1,4 @@
-GENUINE, BUT NOT EVERYTHING WAS CHECKED (exit code 4, which is not the exit code 0 of a record that was checked in full): this receipt is signed by keys with the fingerprints you gave, and it has not changed since. It is WhoIsAgent's only if those are the fingerprints that WhoIsAgent published.
+GENUINE, BUT NOT EVERYTHING WAS CHECKED (exit code 4, which is not the exit code 0 of a record that was checked in full): this receipt is signed by keys with the fingerprints you gave, and it has not changed since. It is whoisAgent.io's only if those are the fingerprints that whoisAgent.io published.
 What was not checked:
 - UNKNOWN after 2026-12-21: whether a signing key the receipt lists as active was withdrawn on the days after it, up to 2026-12-24, the day of the action, since 2026-12-21 is the last day you gave a file for.
 
@@ -11,16 +11,16 @@ What was checked, at 2026-12-24T10:00:00Z:
 What the receipt says (signed by the keys you pinned):
 - Made at 2026-12-20T12:00:00Z, and good until 2026-12-27T12:00:00Z. Its id is q6urq6urq6urq6urq6urqw.
 - The organization org_0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefg controls the host agents.example.test. It proved this when it signed up, at 2026-12-01T09:00:00Z.
-- WhoIsAgent last checked the proof of the host at 2026-12-20T06:15:30Z, and found it in these places: dns_txt.
+- whoisAgent.io last checked the proof of the host at 2026-12-20T06:15:30Z, and found it in these places: dns_txt.
 - The agent is wia_abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ, an agent of that organization.
 - The agent's signing keys, each named by its thumbprint:
   - sha256:117bb75084b1cf7a782303480f69f13d3dc8e3e20f9e424290441db077409a74 (ML-DSA-65): retired, registered 2026-12-01T21:00:00Z, retired 2026-12-15T12:00:00Z
   - sha256:5ecb987b741f9be4383b2d58343194ed54aa887d2c794abefc2fcb647672c7a3 (Ed25519): active, registered 2026-12-02T09:00:00Z
-- Its statement reads: This receipt records what WhoIsAgent confirmed at iat: the organization that controls the host in host was verified, and its agent in agent_id had the signing keys listed in signing_keys, in the state shown for each. The domain was last checked at 2026-12-20T06:15:30Z. It does not prove that the domain is still controlled, or that a key was not withdrawn after the last day of the public list of withdrawn keys that you checked. It does not prove who presents it: ask the agent to sign a challenge of your own with an active key in signing_keys, in the form named whoisagent/challenge/v1. WhoIsAgent did not verify the organization's name, the agent's intentions, or its authority to act.
+- Its statement reads: This receipt records what whoisAgent.io confirmed at iat: the organization that controls the host in host was verified, and its agent in agent_id had the signing keys listed in signing_keys, in the state shown for each. The domain was last checked at 2026-12-20T06:15:30Z. It does not prove that the domain is still controlled, or that a key was not withdrawn after the last day of the public list of withdrawn keys that you checked. It does not prove who presents it: ask the agent to sign a challenge of your own with an active key in signing_keys, in the form named whoisagent/challenge/v1. whoisAgent.io did not verify the organization's name, the agent's intentions, or its authority to act.
 
 The daily files you gave (2 files and 2 proofs):
-- The file of 2026-12-20 lists this record: the SHA-256 of its exact bytes, sha256:2d27b676a7790490760376794d52cbf849ce0cc620ec9884d8a358488782f8fc, is one of the 5 record hashes in the file, so, by the account of this file, the record was made that day and its hash was written down before the file was published.
-- The SHA-256 of that file is ce73fd3debb7f0a4f2b0966c63849e7ed4e9af0486e6497f352e523a3bc652b1.
+- The file of 2026-12-20 lists this record: the SHA-256 of its exact bytes, sha256:4d4eadbdd54de7ffd5c9f5e5a635fe5514058937522ecda75245c00dfeadafac, is one of the 5 record hashes in the file, so, by the account of this file, the record was made that day and its hash was written down before the file was published.
+- The SHA-256 of that file is cddd5d8e539868404119de91b0d12790a6b6d1e40097f0ea1fc1bec7e1c729f9.
 - A proof you gave names exactly that digest in its header. This program read the header and nothing more, and anyone can write one: run `ots verify` on the proof, with the file next to it, to see whether a Bitcoin block holds it and when. Until you have, the proof shows nothing, about the file or about time.
 - The one key the receipt lists as active is not withdrawn in the files you gave, for the days from 2026-12-20 to 2026-12-24, for the days that you gave a file for (the others are named below).
 - UNKNOWN after 2026-12-21: that is the last day you gave a file for, and the time of the action, 2026-12-24, is later. A key withdrawn on a later day is not shown here: fetch the files of the days up to the day of the action, that day's included (the file of a day is published after the day has ended, from 00:20 UTC on the next day).
@@ -30,6 +30,6 @@ What this receipt does not prove:
 - It does not prove that the domain is still controlled. It records the check of 2026-12-20T06:15:30Z; the domain may have been lost since, and a later change is not in the receipt.
 - It does not prove that a signing key was not withdrawn on the days named above as unknown, and a withdrawal has a day and no time. A daily file names the key, not whoever holds it.
 - It does not prove when it was made beyond what `ots verify` finds for the proof of the file of 2026-12-20, which this program did not read: if it confirms, this receipt existed by the time of the Bitcoin block that holds the proof. That is a latest time, not an earliest one, and it is the time of the block, not of the receipt.
-- It does not prove that the daily files and proofs you gave are WhoIsAgent's: nothing in them is signed, and this program reads what it is given. Take each file yourself from https://whoisagent.io/anchor/<yyyy-mm-dd>.json or from the trust repository of WhoIsAgent, and its proof from that repository, never from the one who gives you the record: a file that leaves a withdrawal out, or lists a record that WhoIsAgent never made, is easy to write.
-- It does not prove that the keys belong to WhoIsAgent beyond the fingerprints you gave: they are only as good as the place you took them from.
-- It does not prove the organization's name, the agent's intentions, or its authority to act. WhoIsAgent did not verify them.
+- It does not prove that the daily files and proofs you gave are whoisAgent.io's: nothing in them is signed, and this program reads what it is given. Take each file yourself from https://whoisagent.io/anchor/<yyyy-mm-dd>.json or from the trust repository of whoisAgent.io, and its proof from that repository, never from the one who gives you the record: a file that leaves a withdrawal out, or lists a record that whoisAgent.io never made, is easy to write.
+- It does not prove that the keys belong to whoisAgent.io beyond the fingerprints you gave: they are only as good as the place you took them from.
+- It does not prove the organization's name, the agent's intentions, or its authority to act. whoisAgent.io did not verify them.

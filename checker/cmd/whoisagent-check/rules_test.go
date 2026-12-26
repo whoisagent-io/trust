@@ -228,7 +228,7 @@ func TestPortableAnAnswerIsComparedWithTheCheckThatWasMade(t *testing.T) {
 		"another nonce":                                {"called.jws", []string{"--nonce", nonce + "x", "--called", address}, exitRefused, "holds the nonce"},
 		"a nonce that is empty":                        {"called.jws", []string{"--nonce", ""}, exitRefused, `holds the nonce "` + nonce + `", and you gave "":`},
 		"another address":                              {"called.jws", []string{"--nonce", nonce, "--called", address + "/x"}, exitRefused, "holds the address you called"},
-		"the address in capitals":                      {"called.jws", []string{"--called", strings.ToUpper(address)}, exitRefused, "form WhoIsAgent compares"},
+		"the address in capitals":                      {"called.jws", []string{"--called", strings.ToUpper(address)}, exitRefused, "form whoisAgent.io compares"},
 		"an own address for a called one":              {"called.jws", []string{"--own-address", own}, exitRefused, "the answer holds the address called"},
 		"none, for an answer that called none":         {"none.jws", []string{"--nonce", nonce, "--called", "none"}, exitNotPassed, ""},
 		"an address for an answer that called none":    {"none.jws", []string{"--called", address}, exitRefused, "holds the address you called none"},

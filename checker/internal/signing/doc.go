@@ -1,4 +1,4 @@
-// Package signing signs and checks WhoIsAgent's signed records: the receipt
+// Package signing signs and checks whoisagent's signed records: the receipt
 // and the signed check answer.
 //
 // A signed record is a JWS in the JSON serialization (RFC 7515, section 7.2.1) whose payload is

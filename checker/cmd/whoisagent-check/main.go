@@ -1,6 +1,6 @@
-// Command whoisagent-check is the reference checker of the signed records of WhoIsAgent: its receipts and the signed
+// Command whoisagent-check is the reference checker of the signed records of whoisagent: its receipts and the signed
 // answers of its checks. A reviewer builds it from its source and uses it to check a record years later, with no call
-// to WhoIsAgent:
+// to whoisagent:
 //
 //	whoisagent-check receipt <file> --keys <key set file> [--at <time>] [--key-fingerprint sha256:<hex>]... [--day-file <file>]... [--ots <file>]...
 //	whoisagent-check answer <file> --keys <key set file> [--at <time>] [--key-fingerprint sha256:<hex>]... [--nonce <nonce>]
@@ -90,8 +90,8 @@ const (
 	signerKeyID = "agent-signing-key"
 )
 
-// The fingerprints of the keys WhoIsAgent has published to sign receipts, which are the default pins of every check:
-// the two keys of version 1 in the key set that WhoIsAgent serves at https://whoisagent.io/.well-known/whoisagent-keys.json
+// The fingerprints of the keys whoisagent has published to sign receipts, which are the default pins of every check:
+// the two keys of version 1 in the key set that whoisagent serves at https://whoisagent.io/.well-known/whoisagent-keys.json
 // and keeps in the public repository whoisagent-io/trust. This list is updated, and this program published again,
 // with each new key, and a build that is older than a key refuses the key set that holds it. A fingerprint names a
 // public key: it is not a secret.
@@ -197,11 +197,11 @@ const usageText = `usage:
   whoisagent-check signing-key prove --key <key file> --agent <agent id> [--signed-at <Unix seconds>]
 
 Every key of the key set must be pinned: by default to the fingerprints built into this program, which are the keys
-WhoIsAgent had published when it was built. --key-fingerprint, once for each key, replaces them entirely (take them from
-the trust repository of WhoIsAgent). A check with a key that is not pinned is refused, and there is no check without pins.
+whoisAgent.io had published when it was built. --key-fingerprint, once for each key, replaces them entirely (take them from
+the trust repository of whoisAgent.io). A check with a key that is not pinned is refused, and there is no check without pins.
 
 --nonce and --called or --own-address (the names of the members of the answer) say which check you made: when given, they must be
-the nonce and the address the answer holds, in the form WhoIsAgent compares (the scheme and the host in lower case, the host as
+the nonce and the address the answer holds, in the form whoisAgent.io compares (the scheme and the host in lower case, the host as
 an A-label, no :443, one slash at the end taken off; a bare host ends in /; none for a check with no address), or the answer is
 refused as the answer to another check. When you give none, or the nonce without an address or an address without the nonce, this
 program cannot tell whose check the answer is: the exit code is 4, not 0, and the report says first what it did not compare. A
@@ -391,16 +391,16 @@ func checkReceipt(record, keySetFile []byte, pins pinSet, at time.Time) (checked
 	case payload.Version != receiptVersion:
 		return checkedReceipt{}, fmt.Errorf("this checker reads version %d of the receipt and this one is version %d: use a checker that knows it", receiptVersion, payload.Version)
 	case payload.Issuer != issuerURL:
-		return checkedReceipt{}, fmt.Errorf("the receipt names the issuer %s, and WhoIsAgent's is %s", safe(payload.Issuer), issuerURL)
+		return checkedReceipt{}, fmt.Errorf("the receipt names the issuer %s, and whoisAgent.io's is %s", safe(payload.Issuer), issuerURL)
 	case len(payload.Domain.Methods) == 0:
 		// A receipt says that the organization controls the host, which it proved in one of its four places, so it lists at least one. The service makes
 		// no receipt while the latest check of the domain found the proof in none, so a record whose list is empty (or null, or missing) is not
 		// one of its receipts, whatever its signatures say.
-		return checkedReceipt{}, errors.New("the payload is not a receipt: it lists no place where the proof of the domain was found (domain.methods is empty), and WhoIsAgent makes no receipt without one")
+		return checkedReceipt{}, errors.New("the payload is not a receipt: it lists no place where the proof of the domain was found (domain.methods is empty), and whoisAgent.io makes no receipt without one")
 	case payload.ExpiresAt <= payload.IssuedAt:
 		return checkedReceipt{}, errors.New("the receipt ends before it was made")
 	case payload.ExpiresAt-payload.IssuedAt > receiptMaxLife:
-		return checkedReceipt{}, fmt.Errorf("the receipt lasts %s, and a receipt of WhoIsAgent lasts 30 days at most: it was not made as the service makes them",
+		return checkedReceipt{}, fmt.Errorf("the receipt lasts %s, and a receipt of whoisAgent.io lasts 30 days at most: it was not made as the service makes them",
 			lifeWords(payload.ExpiresAt-payload.IssuedAt))
 	case payload.ExpiresAt-payload.IssuedAt > receiptMaxLifeWithoutActiveKey && !hasActiveKey(payload.SigningKeys):
 		return checkedReceipt{}, fmt.Errorf("the receipt lasts %s and lists no active signing key, and such a receipt lasts 1 hour at most: it was not made as the service makes them",
@@ -477,8 +477,8 @@ func explain(err error, typ, noun string) error {
 func notPinned(key signing.Key, pins pinSet) error {
 	if pins.builtIn {
 		return fmt.Errorf("the key set holds the key %s with the fingerprint %s, which is not pinned: it is not one of the %d fingerprints built into this program. "+
-			"Either it is not WhoIsAgent's key, or WhoIsAgent added it after this program was built: build a newer checker from the repository, "+
-			"or give the fingerprints that WhoIsAgent published in its trust repository with --key-fingerprint", key.KeyID, key.Fingerprint, len(pins.fingerprints))
+			"Either it is not whoisAgent.io's key, or whoisAgent.io added it after this program was built: build a newer checker from the repository, "+
+			"or give the fingerprints that whoisAgent.io published in its trust repository with --key-fingerprint", key.KeyID, key.Fingerprint, len(pins.fingerprints))
 	}
 	return fmt.Errorf("the key set holds the key %s with the fingerprint %s, which is not pinned: it is not one of the %d fingerprints you gave with --key-fingerprint, "+
 		"which replace the built-in ones, so give one for each key of the key set", key.KeyID, key.Fingerprint, len(pins.fingerprints))
@@ -486,7 +486,7 @@ func notPinned(key signing.Key, pins pinSet) error {
 
 // checkPins refuses a --key-fingerprint that is not a fingerprint as internal/signing writes one: sha256: and 64
 // lowercase hex digits. A pin of another shape could never match a key, and the check would then say that a key of
-// WhoIsAgent may not be its own.
+// whoisagent may not be its own.
 func checkPins(pins []string) error {
 	for _, pin := range pins {
 		digits, found := strings.CutPrefix(pin, "sha256:")
@@ -583,7 +583,7 @@ func formatTime(moment time.Time) string {
 }
 
 // safe returns text with every character that is not printable replaced, so that nothing in a receipt can write to
-// the reviewer's terminal. The payload is signed by WhoIsAgent and holds nothing an organization wrote, but the
+// the reviewer's terminal. The payload is signed by whoisagent and holds nothing an organization wrote, but the
 // checker does not rely on it.
 func safe(text string) string {
 	return strings.Map(func(character rune) rune {
@@ -601,34 +601,34 @@ func printReceipt(out io.Writer, receipt checkedReceipt, pins pinSet, anchored *
 	issuedAt, expiresAt := time.Unix(payload.IssuedAt, 0), time.Unix(payload.ExpiresAt, 0)
 	switch {
 	case anchored != nil && len(anchored.withdrawn) > 0 && pins.builtIn:
-		say(out, "GENUINE, BUT A KEY IT LISTS AS ACTIVE WAS WITHDRAWN: this is a receipt that WhoIsAgent signed, and it has not changed since, and a daily file shows a signing key that it lists as active withdrawn by the day of the action.\n\n")
+		say(out, "GENUINE, BUT A KEY IT LISTS AS ACTIVE WAS WITHDRAWN: this is a receipt that whoisAgent.io signed, and it has not changed since, and a daily file shows a signing key that it lists as active withdrawn by the day of the action.\n\n")
 	case anchored != nil && len(anchored.withdrawn) > 0:
-		say(out, "GENUINE, BUT A KEY IT LISTS AS ACTIVE WAS WITHDRAWN: this receipt is signed by keys with the fingerprints you gave, and it has not changed since. It is WhoIsAgent's only if those are the fingerprints that WhoIsAgent published. A daily file shows a signing key that it lists as active withdrawn by the day of the action.\n\n")
+		say(out, "GENUINE, BUT A KEY IT LISTS AS ACTIVE WAS WITHDRAWN: this receipt is signed by keys with the fingerprints you gave, and it has not changed since. It is whoisAgent.io's only if those are the fingerprints that whoisAgent.io published. A daily file shows a signing key that it lists as active withdrawn by the day of the action.\n\n")
 	case anchored != nil && len(anchored.notChecked()) > 0 && pins.builtIn:
-		printIncomplete(out, "this is a receipt that WhoIsAgent signed, and it has not changed since.", anchored.notChecked())
+		printIncomplete(out, "this is a receipt that whoisAgent.io signed, and it has not changed since.", anchored.notChecked())
 		say(out, "\n")
 	case anchored != nil && len(anchored.notChecked()) > 0:
-		printIncomplete(out, "this receipt is signed by keys with the fingerprints you gave, and it has not changed since. It is WhoIsAgent's only if those are the fingerprints that WhoIsAgent published.", anchored.notChecked())
+		printIncomplete(out, "this receipt is signed by keys with the fingerprints you gave, and it has not changed since. It is whoisAgent.io's only if those are the fingerprints that whoisAgent.io published.", anchored.notChecked())
 		say(out, "\n")
 	case pins.builtIn:
-		say(out, "ACCEPTED: this is a receipt that WhoIsAgent signed, and it has not changed since.\n\n")
+		say(out, "ACCEPTED: this is a receipt that whoisAgent.io signed, and it has not changed since.\n\n")
 	default:
-		say(out, "ACCEPTED: this receipt is signed by keys with the fingerprints you gave, and it has not changed since. It is WhoIsAgent's only if those are the fingerprints that WhoIsAgent published.\n\n")
+		say(out, "ACCEPTED: this receipt is signed by keys with the fingerprints you gave, and it has not changed since. It is whoisAgent.io's only if those are the fingerprints that whoisAgent.io published.\n\n")
 	}
 	say(out, "What was checked, at %s:\n", formatTime(receipt.at))
 	say(out, "- It is signed twice, once with Ed25519 and once with ML-DSA-65, by the keys %s, and both signatures verify.\n", strings.Join(receipt.verified.KeyIDs, " and "))
 	say(out, "- Its type is %s, and both keys were valid, by the dates of the key set, when it was made.\n", receipt.verified.Typ)
 	say(out, "- It is version %d from %s, it was not made in the future, and it has not expired.\n", payload.Version, payload.Issuer)
 	if pins.builtIn {
-		say(out, "- Every key of the key set has a fingerprint that is built into this program: one of the %d that WhoIsAgent had published when it was built.\n", len(pins.fingerprints))
-		say(out, "\nWhat the receipt says (WhoIsAgent's own record, signed by it):\n")
+		say(out, "- Every key of the key set has a fingerprint that is built into this program: one of the %d that whoisAgent.io had published when it was built.\n", len(pins.fingerprints))
+		say(out, "\nWhat the receipt says (whoisAgent.io's own record, signed by it):\n")
 	} else {
 		say(out, "- Every key of the key set has a fingerprint that you gave with --key-fingerprint, which replaced the ones built into this program.\n")
 		say(out, "\nWhat the receipt says (signed by the keys you pinned):\n")
 	}
 	say(out, "- Made at %s, and good until %s. Its id is %s.\n", formatTime(issuedAt), formatTime(expiresAt), safe(payload.ID))
 	say(out, "- The organization %s controls the host %s. It proved this when it signed up, at %s.\n", safe(payload.OrgID), safe(payload.Host), safe(payload.VerifiedAt))
-	say(out, "- WhoIsAgent last checked the proof of the host at %s, and found it in these places: %s.\n", safe(payload.LastCheckedAt), listOrNone(payload.Domain.Methods))
+	say(out, "- whoisAgent.io last checked the proof of the host at %s, and found it in these places: %s.\n", safe(payload.LastCheckedAt), listOrNone(payload.Domain.Methods))
 	say(out, "- The agent is %s, an agent of that organization.\n", safe(payload.AgentID))
 	if len(payload.SigningKeys) == 0 {
 		say(out, "- The agent had no signing key.\n")
@@ -690,11 +690,11 @@ func printLimits(out io.Writer, receipt checkedReceipt, pins pinSet, anchored *a
 	say(out, "%s", anchorLimitTime(time.Unix(payload.IssuedAt, 0), anchored, "receipt"))
 	say(out, "%s", anchorLimitSource(anchored))
 	if pins.builtIn {
-		say(out, "- It does not prove that the keys belong to WhoIsAgent beyond the fingerprints built into this program, which WhoIsAgent had published when it was built: a copy of this program that you did not build yourself from the source is only as good as the place you got it, and a key that WhoIsAgent adds later is refused by this build.\n")
+		say(out, "- It does not prove that the keys belong to whoisAgent.io beyond the fingerprints built into this program, which whoisAgent.io had published when it was built: a copy of this program that you did not build yourself from the source is only as good as the place you got it, and a key that whoisAgent.io adds later is refused by this build.\n")
 	} else {
-		say(out, "- It does not prove that the keys belong to WhoIsAgent beyond the fingerprints you gave: they are only as good as the place you took them from.\n")
+		say(out, "- It does not prove that the keys belong to whoisAgent.io beyond the fingerprints you gave: they are only as good as the place you took them from.\n")
 	}
-	say(out, "- It does not prove the organization's name, the agent's intentions, or its authority to act. WhoIsAgent did not verify them.\n")
+	say(out, "- It does not prove the organization's name, the agent's intentions, or its authority to act. whoisAgent.io did not verify them.\n")
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -756,7 +756,7 @@ func runSigningKeyNew(args []string, stdout, stderr io.Writer) int {
 	}
 	content, err := json.MarshalIndent(keyFile{
 		Version: keyFileVersion, Algorithm: *algorithm, Seed: signing.EncodeBase64URL(seed), PublicKey: signing.EncodeBase64URL(publicKey),
-		Thumbprint: signing.Fingerprint(publicKey), Note: "This file holds a private key. Keep it secret, and never send it to anyone, WhoIsAgent included.",
+		Thumbprint: signing.Fingerprint(publicKey), Note: "This file holds a private key. Keep it secret, and never send it to anyone, whoisAgent.io included.",
 	}, "", "  ")
 	if err != nil {
 		return fail(stderr, "write the key: %v", err)
@@ -1113,7 +1113,7 @@ func runChallengeVerify(args []string, stdout, stderr io.Writer, now func() time
 		say(stdout, "%s", strings.TrimPrefix(anchorLimitSource(anchored), "- "))
 	}
 	if !checked.builtIn {
-		say(stdout, "The key set was checked against the fingerprints you gave, which replaced the ones built into this program: the receipt is WhoIsAgent's only if they are the ones WhoIsAgent published.\n")
+		say(stdout, "The key set was checked against the fingerprints you gave, which replaced the ones built into this program: the receipt is whoisAgent.io's only if they are the ones whoisAgent.io published.\n")
 	}
 	say(stdout, "This is only as good as the challenge: it must be random, at least %d bytes, and never used before. It does not prove anything the receipt does not (run whoisagent-check receipt to read its limits).\n", minChallengeBytes)
 	switch {
