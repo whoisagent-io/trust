@@ -1,6 +1,6 @@
 # whoisAgent.io trust records
 
-This repository holds whoisAgent.io's published signing keys, and, once its daily files start, a timestamped copy of each daily list of fingerprints of the records whoisAgent.io signs, so that anyone can check a whoisAgent.io receipt offline, long after it was issued.
+This repository holds whoisAgent.io's published signing keys and a timestamped copy of each daily list of fingerprints of the records whoisAgent.io signs, so that anyone can check a whoisAgent.io receipt offline, long after it was issued.
 
 Service: https://whoisagent.io
 
@@ -26,7 +26,7 @@ cd checker && go build -o whoisagent-check ./cmd/whoisagent-check
 ./whoisagent-check receipt receipt.jws --keys ../whoisagent-keys.json
 ```
 
-The fingerprints above are built into it, and it refuses a key set that holds any other key. To write a checker of your own, or to check by hand:
+The fingerprints above are built into it, and it refuses a key set that holds any other key. To write a checker of your own, in any language, follow [Write your own checker](checker/README.md#write-your-own-checker). To check by hand, or in short:
 
 1. Take the key set from this repository, not from the party that shows you the record.
 2. Check that each key's fingerprint is the one listed above.
