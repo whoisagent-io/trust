@@ -1,4 +1,4 @@
-"""Pulls the day files that are due into days/, and compares the ones that are held with the service and with the history."""
+"""Pulls the day files that are due into days/, compares every one that is held with the history, and some of them with the service."""
 
 import datetime
 import hashlib
@@ -7,7 +7,7 @@ import re
 import sys
 
 import common
-from download import DownloadFailed, Downloader
+from download import DownloadFailed, Downloader, NotFound
 
 DAY_FILE_LIMIT_BYTES = 100_000_000 - 1
 DAY_FILE_VERSION = 1
@@ -15,6 +15,12 @@ DAY_FILE_VERSION = 1
 HOURS_UNTIL_DUE = 1
 # A start day that is further ahead than this is a mistyped year, and would switch the witness off without a word.
 START_DAYS_AHEAD = 7
+# The service can make the file of a day until 3 days after the day began, and never after that.
+DAYS_A_FILE_CAN_COME = 3
+# The files of the newest days are compared with the service in every run, and an older one each time its age is a multiple of the cycle,
+# so that a run does not download everything that is held. Every file is compared with the history in every run.
+DAYS_COMPARED_DAILY = 7
+COMPARE_CYCLE_DAYS = 30
 
 ADDED_ENTRY = re.compile(rb":[0-7]+ [0-7]+ [0-9a-f]+ ([0-9a-f]+) A\d*\t(.+)")
 
@@ -109,6 +115,47 @@ def read_start_day(repository, known_days, last_due, problems):
     return start
 
 
+def read_days_without_a_file(repository, known_days, start, today, problems):
+    """Return the days of the public list that will never have a file. A line that cannot be right is a problem, and hides no day."""
+    path = repository / common.DAYS_WITHOUT_A_FILE
+    if not path.is_file():
+        return set()
+    listed = set()
+    for number, line in enumerate(path.read_bytes().decode("utf-8", "replace").splitlines(), start=1):
+        if not line.strip() or line.startswith("#"):
+            continue
+        day, _, why = line.partition(" ")
+        if not common.is_day(day) or not why.strip():
+            problems.add(f"LIST NOT UNDERSTOOD: line {number} of {common.DAYS_WITHOUT_A_FILE} is not a date, a space and a reason.")
+        elif day in known_days:
+            problems.add(f"DAY LISTED AND HELD: {day} is listed as a day that will never have a file, and this repository holds or held one.")
+        elif datetime.date.fromisoformat(day) < start:
+            problems.add(f"DAY LISTED AND NOT DUE: {day} is before the start day, so its file is not missed.")
+        elif (today - datetime.date.fromisoformat(day)).days < DAYS_A_FILE_CAN_COME:
+            problems.add(f"DAY LISTED TOO EARLY: the file of {day} can still come.")
+        else:
+            listed.add(day)
+    return listed
+
+
+def check_day_without_a_file(service, downloader, day, problems):
+    """Say so when the service serves a file for a day of the list. It is not recorded: a person decides what it is."""
+    try:
+        downloader.get(f"{service}/anchor/{day}.json", DAY_FILE_LIMIT_BYTES)
+    except NotFound:
+        return
+    except DownloadFailed as failure:
+        common.say(f"the service did not say whether it has a file for {day}, a day of the list: {failure}")
+        return
+    problems.add(f"DAY LISTED AND SERVED: {day} is listed as a day that will never have a file, and the service serves one.")
+
+
+def is_compared(day, last_due):
+    """Say whether the file of a day that is held is compared with the service in this run."""
+    age = (last_due - datetime.date.fromisoformat(day)).days
+    return age < DAYS_COMPARED_DAILY or age % COMPARE_CYCLE_DAYS == 0
+
+
 def days_between(first, last):
     """Return the days from first to last, both included, as text."""
     return [(first + datetime.timedelta(days=offset)).isoformat() for offset in range((last - first).days + 1)]
@@ -151,12 +198,19 @@ def pull_days(repository, service, downloader, now):
     last_due = last_day_due(now)
     start = read_start_day(repository, recorded | set(held), last_due, problems)
     if start:
+        without_a_file = read_days_without_a_file(repository, recorded | set(held), start, now.date(), problems)
         # The missing days come first: a day that is not recorded yet has no witness at all.
         for day in days_between(start, last_due):
-            if day not in held and day not in recorded:
+            if day not in held and day not in recorded and day not in without_a_file:
                 pull_day(repository, service, downloader, day, problems)
-    equal = sum(compare_day(repository, service, downloader, day, problems) for day in held)
-    common.say(f"{equal} of the {len(held)} days held before this run equal what the service serves; the newest day due is {last_due}")
+        for day in sorted(without_a_file):
+            check_day_without_a_file(service, downloader, day, problems)
+    compared = [day for day in held if is_compared(day, last_due)]
+    equal = sum(compare_day(repository, service, downloader, day, problems) for day in compared)
+    common.say(
+        f"{equal} of the {len(compared)} days compared in this run equal what the service serves; {len(held)} days were held before it, "
+        f"and the newest day due is {last_due}"
+    )
     return problems
 
 

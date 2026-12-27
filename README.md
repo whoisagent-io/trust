@@ -43,10 +43,11 @@ Every day, after 01:00 UTC, the workflow [`witness`](.github/workflows/witness.y
 
 - copies the file of the day before, byte for byte, to `days/<yyyy-mm-dd>.json`, and every earlier file that is still missing, back to the start day;
 - stamps each new file with [OpenTimestamps](https://opentimestamps.org/) and keeps the proof next to it, as `days/<yyyy-mm-dd>.json.ots`. A new proof is pending: it names the calendars that promised to put it into the Bitcoin blockchain. A later run replaces it with the full proof, once a calendar has it;
-- compares every file it holds with the one whoisAgent.io serves, and with the version that was first recorded here;
+- compares every file it holds with the version that was first recorded here;
+- compares the files of the last 7 days with the ones whoisAgent.io serves, and each older file once in 30 days;
 - compares the key set that whoisAgent.io serves with `whoisagent-keys.json`.
 
-It never changes or replaces a day file. When a file is missing, malformed or different, or the key sets differ, the run fails and says why: see the [list of runs](https://github.com/whoisagent-io/trust/actions/workflows/witness.yml). The start day is in [`.github/witness/start-day.txt`](.github/witness/start-day.txt). The first file is that of 2026-12-23: no earlier day has one.
+It never changes or replaces a day file. When a file is missing, malformed or different, or the key sets differ, the run fails and says why: see the [list of runs](https://github.com/whoisagent-io/trust/actions/workflows/witness.yml). A run that found an older file different is followed by runs that do not compare that file, so one failed run is enough to look into. A day that will never have a file is listed, with the reason, in [`.github/witness/days-without-a-file.txt`](.github/witness/days-without-a-file.txt), and later runs do not fail for it. The start day is in [`.github/witness/start-day.txt`](.github/witness/start-day.txt). The first file is that of 2026-12-23: no earlier day has one.
 
 ### Checking a day file and its proof
 

@@ -1,0 +1,2 @@
+# The days that will never have a file, one on a line: the date, a space, and why. The daily run does not miss the file of a day that is
+# listed here. It says so when such a day is held here or is served after all, and does not accept a day whose file can still come.

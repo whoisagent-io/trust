@@ -168,6 +168,93 @@ class DaysTest(WitnessTest):
         self.assertEqual(self.pull(), [])
         self.assertEqual(len(common.held_days(self.repository)), 3)
 
+    def list_days(self, text):
+        (self.repository / common.DAYS_WITHOUT_A_FILE).write_bytes(text.encode())
+
+    def test_a_listed_day_without_a_file_fails_no_later_run(self):
+        self.set_start("2026-12-20")
+        self.serve("2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24")
+        self.assert_one_problem(self.pull(), "DAY MISSING: the file of 2026-12-20")
+        self.list_days("# a comment\n\n2026-12-20 the run of the service failed and was not made again in time\n")
+        self.assertEqual(self.pull(), [])
+        self.assertFalse(common.day_path(self.repository, "2026-12-20").exists())
+
+    def test_the_list_hides_no_day_that_can_have_a_file(self):
+        self.serve("2026-12-22", "2026-12-23")
+        self.list_days("2026-12-24 too early\n")
+        problems = self.pull()
+        self.assertEqual(len(problems), 2, problems)
+        self.assertIn("DAY LISTED TOO EARLY: the file of 2026-12-24", problems[0])
+        self.assertIn("DAY MISSING: the file of 2026-12-24", problems[1])
+        self.serve("2026-12-24")
+        self.assert_one_problem(self.pull(), "DAY LISTED TOO EARLY")
+        self.assertEqual(self.held("2026-12-24"), day_file("2026-12-24"))
+
+    def test_a_day_can_be_listed_from_the_moment_its_file_cannot_come(self):
+        self.serve("2026-12-23", "2026-12-24")
+        self.list_days("2026-12-22 it expired\n")
+        self.assertEqual(self.pull(), [], "3 days after the day began")
+        before = datetime.datetime(2026, 12, 24, 23, 59, tzinfo=datetime.timezone.utc)
+        self.assertIn("DAY LISTED TOO EARLY", self.pull(now=before)[0])
+
+    def test_a_listed_day_that_is_held_or_served_is_told(self):
+        self.serve("2026-12-22", "2026-12-23", "2026-12-24")
+        self.assertEqual(self.pull(), [])
+        self.record()
+        self.list_days("2026-12-22 wrong\n")
+        self.assert_one_problem(self.pull(), "DAY LISTED AND HELD: 2026-12-22")
+        common.day_path(self.repository, "2026-12-22").unlink()
+        problems = self.pull()
+        self.assertTrue(any("DAY LOST: 2026-12-22" in problem for problem in problems), problems)
+        self.set_start("2026-12-20")
+        self.serve("2026-12-20", "2026-12-21", "2026-12-22")
+        self.git(self.repository, "checkout", "--quiet", "--", "days")
+        self.list_days("2026-12-20 wrong\n")
+        self.assert_one_problem(self.pull(), "DAY LISTED AND SERVED: 2026-12-20")
+        self.assertFalse(common.day_path(self.repository, "2026-12-20").exists())
+
+    def test_a_list_that_is_not_understood_hides_no_day(self):
+        self.serve("2026-12-22", "2026-12-23", "2026-12-24")
+        for line in ("2026-12-22", "2026-12-22 ", "22.12.2026 lost", "2026-02-30 lost", "all of them"):
+            with self.subTest(line):
+                self.list_days(line + "\n")
+                self.assert_one_problem(self.pull(), "LIST NOT UNDERSTOOD: line 1")
+        self.list_days("2026-12-01 before the first file\n")
+        self.assert_one_problem(self.pull(), "DAY LISTED AND NOT DUE: 2026-12-01")
+
+    def test_old_days_are_not_all_downloaded_again_and_each_has_its_turn(self):
+        start = datetime.date(2026, 12, 22)
+        days = pull_days.days_between(start, start + datetime.timedelta(days=99))
+        self.serve(*days)
+        first = datetime.datetime(2027, 4, 1, 1, 23, tzinfo=datetime.timezone.utc)
+        self.assertEqual(pull_days.last_day_due(first).isoformat(), days[-1])
+        self.assertEqual(self.pull(now=first), [])
+        self.record()
+        turns = {}
+        for later in range(pull_days.COMPARE_CYCLE_DAYS):
+            due = pull_days.last_day_due(first + datetime.timedelta(days=later))
+            compared = [day for day in days if pull_days.is_compared(day, due)]
+            self.assertLessEqual(len(compared), pull_days.DAYS_COMPARED_DAILY + 4)
+            for day in compared:
+                turns[day] = turns.get(day, 0) + 1
+        self.assertEqual(sorted(turns), days, "a day was never compared in a whole cycle")
+        self.server.asked.clear()
+        self.assertEqual(self.pull(now=first), [])
+        asked = [path.removeprefix("/anchor/").removesuffix(".json") for path in self.server.asked]
+        self.assertEqual(sorted(asked), [day for day in days if pull_days.is_compared(day, pull_days.last_day_due(first))])
+        self.assertIn(days[-1], asked)
+        self.assertNotIn(days[-8], asked)
+
+    def test_an_old_day_that_was_changed_here_is_told_in_every_run(self):
+        self.serve("2026-12-22", "2026-12-23", "2026-12-24")
+        self.assertEqual(self.pull(), [])
+        self.record()
+        common.day_path(self.repository, "2026-12-22").write_bytes(b"changed\n")
+        later = pull_days.last_day_due(NOW + datetime.timedelta(days=10))
+        self.assertFalse(pull_days.is_compared("2026-12-22", later))
+        problems = self.pull(now=NOW + datetime.timedelta(days=10))
+        self.assertTrue(any("DAY CHANGED HERE: 2026-12-22" in problem for problem in problems), problems)
+
     def test_a_day_that_differs_is_told_and_never_overwritten(self):
         self.serve("2026-12-22", "2026-12-23", "2026-12-24")
         self.pull()

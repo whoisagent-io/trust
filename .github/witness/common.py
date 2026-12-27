@@ -15,6 +15,7 @@ SERVICE = "https://whoisagent.io"
 REPOSITORY = Path(__file__).resolve().parents[2]
 DAYS_FOLDER = "days"
 START_DAY_FILE = ".github/witness/start-day.txt"
+DAYS_WITHOUT_A_FILE = ".github/witness/days-without-a-file.txt"
 
 # A whitelist, so that no character with a meaning to the log of GitHub Actions (%, #, [, a line break, an escape) gets through.
 PRINTABLE = frozenset(string.ascii_letters + string.digits + " .,;:/_-+=()'@")
