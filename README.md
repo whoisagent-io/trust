@@ -1,5 +1,7 @@
 # whoisAgent.io trust records
 
+> **To integrate with whoisAgent.io, you do not need this repository.** Start with the Quick start of the guide, at https://whoisagent.io/docs/agents.md: one `POST /v1/verify` call checks an agent. This repository is for independent verification: checking whoisAgent.io's signed records without trusting its API.
+
 This repository holds whoisAgent.io's published signing keys and a timestamped copy of each daily list of fingerprints of the records whoisAgent.io signs, so that anyone can check a whoisAgent.io receipt offline, long after it was issued.
 
 Service: https://whoisagent.io
