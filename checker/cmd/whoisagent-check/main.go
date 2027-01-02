@@ -42,6 +42,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -368,7 +369,7 @@ func (receipt checkedReceipt) activeKeys() []string {
 // checkReceipt checks a receipt as the format and the policy of version 1 say, in this order: the key set is read
 // strictly and every key in it is pinned (to the fingerprints built in, or the ones given); the record is a JWS with exactly one
 // Ed25519 and one ML-DSA-65 signature of the type of a receipt, by keys of the set, with no header rule that is not
-// understood, both verifying, and each key valid when the receipt was made; the payload names its time of issue once; it is a
+// understood, both verifying, and each key valid when the receipt was made; the payload names each member once, as readPayload says; it is a
 // receipt of version 1 from the service that lists at least one place where the proof of the domain was found; it ends after
 // it was made, and not later than the service makes a receipt last (30 days, or 1 hour when it lists no active key); it was
 // not made after the time of the check (by more than a few minutes) and has not expired.
@@ -379,11 +380,10 @@ func checkReceipt(record, keySetFile []byte, pins pinSet, at time.Time) (checked
 		return checkedReceipt{}, err
 	}
 	var payload receiptPayload
-	if err := json.Unmarshal(verified.Payload, &payload); err != nil {
+	if err := readPayload(verified.Payload, &payload); err != nil {
 		return checkedReceipt{}, fmt.Errorf("the payload is not a receipt: %w", err)
 	}
-	// The keys were judged at the iat internal/signing read, by its exact name; the decoder above also takes a member
-	// whose name differs only in case, and keeps the last. The times below must be the ones the keys were judged at.
+	// readPayload leaves one iat, the one internal/signing judged the keys at. This holds the two readings to each other.
 	if payload.IssuedAt != verified.IssuedAt.Unix() {
 		return checkedReceipt{}, errors.New("the payload is not a receipt: it names its time of issue more than once")
 	}
@@ -412,6 +412,80 @@ func checkReceipt(record, keySetFile []byte, pins pinSet, at time.Time) (checked
 			formatTime(time.Unix(payload.IssuedAt, 0)), formatTime(time.Unix(payload.ExpiresAt, 0)), formatTime(at))
 	}
 	return checkedReceipt{payload: payload, verified: verified, at: at}, nil
+}
+
+// readPayload reads the payload of a record, whose signatures verified, into a struct, and refuses what encoding/json alone would
+// let through: an object, at any depth, that names a member twice (the decoder keeps the last), and a member of an object the
+// program reads whose name is one it knows in another letter case (the decoder takes it for that member). Another checker could
+// read such a payload in another way, and the service signs none like it.
+func readPayload(payload []byte, target any) error {
+	if err := json.Unmarshal(payload, target); err != nil {
+		return err
+	}
+	return checkNames(json.NewDecoder(bytes.NewReader(payload)), reflect.TypeOf(target))
+}
+
+// checkNames reads the next JSON value and checks the names of every object in it. The type is the one the value is read into, or
+// nil for a value that the program ignores, in which no name is known.
+func checkNames(decoder *json.Decoder, read reflect.Type) error {
+	for read != nil && read.Kind() == reflect.Pointer {
+		read = read.Elem()
+	}
+	opening, err := decoder.Token()
+	if err != nil {
+		return err
+	}
+	switch opening {
+	case json.Delim('['):
+		var element reflect.Type
+		if read != nil && read.Kind() == reflect.Slice {
+			element = read.Elem()
+		}
+		for decoder.More() {
+			if err := checkNames(decoder, element); err != nil {
+				return err
+			}
+		}
+	case json.Delim('{'):
+		known := membersOf(read)
+		seen := map[string]struct{}{}
+		for decoder.More() {
+			token, err := decoder.Token()
+			if err != nil {
+				return err
+			}
+			name, _ := token.(string)
+			if _, isRepeated := seen[name]; isRepeated {
+				return fmt.Errorf("an object in it names the member %s twice", safe(name))
+			}
+			seen[name] = struct{}{}
+			for member := range known {
+				if name != member && strings.EqualFold(name, member) {
+					return fmt.Errorf("it has the member %s, which is %s in another letter case", safe(name), member)
+				}
+			}
+			if err := checkNames(decoder, known[name]); err != nil {
+				return err
+			}
+		}
+	default:
+		return nil
+	}
+	_, err = decoder.Token()
+	return err
+}
+
+// membersOf returns the JSON names of the members of a struct with the type of each, and none for any other type.
+func membersOf(read reflect.Type) map[string]reflect.Type {
+	members := map[string]reflect.Type{}
+	if read == nil || read.Kind() != reflect.Struct {
+		return members
+	}
+	for index := range read.NumField() {
+		field := read.Field(index)
+		members[field.Tag.Get("json")] = field.Type
+	}
+	return members
 }
 
 // lifeWords writes the life of a receipt, a number of seconds, as a duration, or as the number of seconds when it is longer

@@ -1,7 +1,6 @@
 package main
 
 import (
-	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -77,7 +76,7 @@ func (answer checkedAnswer) passed() bool {
 	return answer.payload.Verified != nil && *answer.payload.Verified
 }
 
-// checkAnswer checks a signed answer: the record as verifyRecord says, then its payload is version 1 from the service,
+// checkAnswer checks a signed answer: the record as verifyRecord says, then its payload names each member once, as readPayload says, and is version 1 from the service,
 // made at the time it names (checked_at is its iat), not after the time of the check by more than a few minutes, with an
 // id of 16 bytes, and the shape of a passed check or of a refusal. It has no life: it says what a check found when it was
 // made, and the report says how long ago that was. The first rule that fails is the error.
@@ -87,11 +86,10 @@ func checkAnswer(record, keySetFile []byte, pins pinSet, at time.Time) (checkedA
 		return checkedAnswer{}, err
 	}
 	var payload answerPayload
-	if err := json.Unmarshal(verified.Payload, &payload); err != nil {
+	if err := readPayload(verified.Payload, &payload); err != nil {
 		return checkedAnswer{}, fmt.Errorf("the payload is not a signed answer: %w", err)
 	}
-	// The keys were judged at the iat internal/signing read, by its exact name: the decoder also takes a member whose name
-	// differs only in case and keeps the last, so the time below must be the one the keys were judged at.
+	// readPayload leaves one iat, the one internal/signing judged the keys at. This holds the two readings to each other.
 	if payload.IssuedAt != verified.IssuedAt.Unix() {
 		return checkedAnswer{}, errors.New("the payload is not a signed answer: it names its time of issue more than once")
 	}

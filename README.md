@@ -32,7 +32,7 @@ The fingerprints above are built into it, and it refuses a key set that holds an
 
 1. Take the key set from this repository, not from the party that shows you the record.
 2. Check that each key's fingerprint is the one listed above.
-3. Check the record's two signatures against the keys its header names, and that each key was valid at the record's issue time.
+3. Check the record's two signatures against the keys its header names, and that each key was valid at the record's issue time: from its `not_before` to its `not_after`, both included, and before its `compromised_since` when it has one.
 4. Run your checker on the test vectors in [`checker/vectors/`](checker/vectors/). Their keys are for tests only.
 
 whoisAgent.io issues receipts and signed answers since 2026-12-23. The guide for AI agents, https://whoisagent.io/docs/agents.md, says how to ask for one.

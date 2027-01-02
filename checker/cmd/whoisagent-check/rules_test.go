@@ -604,3 +604,48 @@ func TestPortableTheReportWhenTheActionIsBeforeTheDayOfTheRecord(t *testing.T) {
 		t.Errorf("an action on the day of the withdrawal: exit %d, %s", code, stdout.String())
 	}
 }
+
+// TestAPayloadNamesEachMemberOnceAndInOneLetterCase checks the names of a payload: one that stands twice in any object is refused, and so
+// is one of version 1 in another letter case where version 1 has it, and a name that version 1 does not have there is ignored.
+func TestAPayloadNamesEachMemberOnceAndInOneLetterCase(t *testing.T) {
+	const twice, otherCase = "twice", "in another letter case"
+	for payload, want := range map[string]string{
+		`{"iat":1,"exp":2,"domain":{"methods":["dns_txt"]},"signing_keys":[{"status":"active"},{"status":"retired"}]}`: "",
+		`{"iat":1,"IAT":1}`:                            otherCase,
+		`{"IAT":2,"iat":1}`:                            otherCase,
+		`{"iat":1,"iAt":null}`:                         otherCase,
+		`{"EXP":2}`:                                    otherCase,
+		`{"\u0045xp":2}`:                               otherCase,
+		`{"i\u017fs":"x"}`:                             otherCase,
+		`{"\u212aind":"x"}`:                            "",
+		`{"signing_\u212aeys":[]}`:                     otherCase,
+		`{"domain":{"Methods":[]}}`:                    otherCase,
+		`{"signing_keys":[{},{"Status":"active"}]}`:    otherCase,
+		`{"exp":1,"exp":1}`:                            twice,
+		`{"domain":{"methods":[],"methods":[]}}`:       twice,
+		`{"domain":{"x":{"a":1,"a":2}}}`:               twice,
+		`{"signing_keys":[{"alg":"x","\u0061lg":""}]}`: twice,
+		`{"other":[1,[{"a":null,"a":null}]]}`:          twice,
+		`{"Other":1,"other":2,"Methods":3}`:            "",
+		`{"domain":{"EXP":1,"exp":2},"x":{"IAT":1}}`:   "",
+		`{"domain":null,"signing_keys":null}`:          "",
+	} {
+		var read receiptPayload
+		err := readPayload([]byte(payload), &read)
+		if (want == "") != (err == nil) || (err != nil && !strings.Contains(err.Error(), want)) {
+			t.Errorf("readPayload(%s) = %v, want a refusal with %q", payload, err, want)
+		}
+	}
+	for payload, want := range map[string]string{
+		`{"verified":false,"Verified":true}`:             otherCase,
+		`{"verified":false,"error":{"CODE":"x"}}`:        otherCase,
+		`{"verified":true,"agent":{"id":"a","id":"b"}}`:  twice,
+		`{"verified":true,"agent":{"id":"a","Host":""}}`: "",
+	} {
+		var read answerPayload
+		err := readPayload([]byte(payload), &read)
+		if (want == "") != (err == nil) || (err != nil && !strings.Contains(err.Error(), want)) {
+			t.Errorf("readPayload(%s) = %v, want a refusal with %q", payload, err, want)
+		}
+	}
+}

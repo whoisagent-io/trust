@@ -331,7 +331,7 @@ func TestPortableEveryFileTheIndexesNameIsThereAndTheKeysAreTestKeys(t *testing.
 			}
 		}
 	}
-	for _, name := range []string{"keys.json", "forged-keys.json"} {
+	for _, name := range []string{"keys.json", "forged-keys.json", "keys-compromised-after-receipt.json", "keys-compromised-at-receipt.json", "keys-compromised-before-receipt.json"} {
 		data, err := os.ReadFile(filepath.Join(directory, name)) //nolint:gosec // a fixed folder of test vectors
 		if err != nil {
 			t.Fatal(err)

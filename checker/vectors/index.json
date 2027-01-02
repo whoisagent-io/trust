@@ -425,5 +425,494 @@
     ],
     "refusal": "which is not pinned",
     "note": "The pins are those of keys.json, which are not the forger's."
+  },
+  {
+    "name": "a receipt made one second before its keys were compromised",
+    "receipt": "receipt-valid.jws",
+    "keys": "keys-compromised-after-receipt.json",
+    "at": "2026-12-21T00:00:00Z",
+    "expect": "accepted",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "output": "receipt-valid.out.txt",
+    "note": "Both keys are marked compromised since one second after the iat of the receipt, which is before the time of the check: what counts is the iat. Whoever holds a stolen key can write any iat, so a receipt like this one is shown to be genuine only when the daily file of its day lists it."
+  },
+  {
+    "name": "a receipt made at the moment since which one of its keys is compromised",
+    "receipt": "receipt-valid.jws",
+    "keys": "keys-compromised-at-receipt.json",
+    "at": "2026-12-21T00:00:00Z",
+    "expect": "refused",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "refusal": "at or after the key's compromised_since",
+    "note": "The compromised_since of the ML-DSA-65 key is the iat of the receipt: a record must be dated before it. The Ed25519 key is not marked, and one marked key is enough to refuse."
+  },
+  {
+    "name": "a receipt made one second after one of its keys was compromised",
+    "receipt": "receipt-valid.jws",
+    "keys": "keys-compromised-before-receipt.json",
+    "at": "2026-12-21T00:00:00Z",
+    "expect": "refused",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "refusal": "at or after the key's compromised_since",
+    "note": "The compromised_since of the Ed25519 key is one second before the iat of the receipt. The ML-DSA-65 key is not marked, and one marked key is enough to refuse."
+  },
+  {
+    "name": "a key set with no keys",
+    "receipt": "receipt-valid.jws",
+    "keys": "refused-keys-empty.json",
+    "at": "2026-12-21T00:00:00Z",
+    "expect": "refused",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "refusal": "the set has no keys",
+    "note": "An empty list of keys is a fault of the key set itself."
+  },
+  {
+    "name": "a key set that uses one kid twice",
+    "receipt": "receipt-valid.jws",
+    "keys": "refused-keys-duplicate-kid.json",
+    "at": "2026-12-21T00:00:00Z",
+    "expect": "refused",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e",
+      "sha256:35dbf774490c9a5b14293c58e31ce457c258062e370ce095997d8b8c681e4c1d"
+    ],
+    "refusal": "its kid is used by an earlier key",
+    "note": "A third entry, of another key that is pinned too, has the kid of the Ed25519 key. The first entry of that kid is the key that signed: a checker that takes the first match accepts it."
+  },
+  {
+    "name": "a key set with a key of an unknown algorithm",
+    "receipt": "receipt-valid.jws",
+    "keys": "refused-keys-unknown-alg.json",
+    "at": "2026-12-21T00:00:00Z",
+    "expect": "refused",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e",
+      "sha256:35dbf774490c9a5b14293c58e31ce457c258062e370ce095997d8b8c681e4c1d"
+    ],
+    "refusal": "unknown algorithm",
+    "note": "A third entry, which is pinned and did not sign the receipt, names the algorithm Ed448. The whole key set is refused: the entry is not skipped."
+  },
+  {
+    "name": "a key set with a key of the wrong length",
+    "receipt": "receipt-valid.jws",
+    "keys": "refused-keys-wrong-length.json",
+    "at": "2026-12-21T00:00:00Z",
+    "expect": "refused",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e",
+      "sha256:22fe8da33c30020e110075ed53eb1fb7cab81be699d5ad28e01dc155d5ce337e"
+    ],
+    "refusal": "is 31 bytes, want 32",
+    "note": "A third entry, which is pinned and did not sign the receipt, has an Ed25519 key of 31 bytes, with the fingerprint of those 31 bytes."
+  },
+  {
+    "name": "a key set with a time that is no time",
+    "receipt": "receipt-valid.jws",
+    "keys": "refused-keys-bad-time.json",
+    "at": "2026-12-21T00:00:00Z",
+    "expect": "refused",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "refusal": "day out of range",
+    "note": "The not_after of the Ed25519 key is the 30th of February. It is refused and not read as a day in March."
+  },
+  {
+    "name": "a key set with a member that version 1 does not have",
+    "receipt": "receipt-valid.jws",
+    "keys": "refused-keys-unknown-member.json",
+    "at": "2026-12-21T00:00:00Z",
+    "expect": "refused",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "refusal": "a member this version does not know",
+    "note": "The entry of the Ed25519 key has a member compromisedSince, a misspelling of compromised_since. An unknown member of a key set is never ignored, since it may say that a key is not to be believed."
+  },
+  {
+    "name": "a key set that names a member twice",
+    "receipt": "receipt-valid.jws",
+    "keys": "refused-keys-duplicate-member.json",
+    "at": "2026-12-21T00:00:00Z",
+    "expect": "refused",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "refusal": "not a JSON object with unique member names",
+    "note": "The entry of the Ed25519 key has not_after twice, with the same value."
+  },
+  {
+    "name": "a receipt made at the not_before of a key",
+    "receipt": "receipt-valid.jws",
+    "keys": "keys-not-before-at-receipt.json",
+    "at": "2026-12-21T00:00:00Z",
+    "expect": "accepted",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "output": "receipt-valid.out.txt",
+    "note": "The not_before of the Ed25519 key is the iat of the receipt: not_before is the first moment at which the key may sign."
+  },
+  {
+    "name": "a receipt made one second before the not_before of a key",
+    "receipt": "receipt-valid.jws",
+    "keys": "keys-not-before-after-receipt.json",
+    "at": "2026-12-21T00:00:00Z",
+    "expect": "refused",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "refusal": "outside the key's not_before to not_after",
+    "note": "The not_before of the Ed25519 key is one second after the iat of the receipt."
+  },
+  {
+    "name": "a receipt made at the not_after of a key",
+    "receipt": "receipt-valid.jws",
+    "keys": "keys-not-after-at-receipt.json",
+    "at": "2026-12-21T00:00:00Z",
+    "expect": "accepted",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "output": "receipt-valid.out.txt",
+    "note": "The not_after of the Ed25519 key is the iat of the receipt: not_after is the last moment at which the key may sign. It is before the time of the check, which does not matter: what counts is the iat."
+  },
+  {
+    "name": "a receipt made one second after the not_after of a key",
+    "receipt": "receipt-valid.jws",
+    "keys": "keys-not-after-before-receipt.json",
+    "at": "2026-12-21T00:00:00Z",
+    "expect": "refused",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "refusal": "outside the key's not_before to not_after",
+    "note": "The not_after of the Ed25519 key is one second before the iat of the receipt."
+  },
+  {
+    "name": "a receipt checked one second before its exp",
+    "receipt": "receipt-valid.jws",
+    "keys": "keys.json",
+    "at": "2026-12-27T11:59:59Z",
+    "expect": "accepted",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "output": "receipt-valid-last-second.out.txt",
+    "note": "The last second at which the receipt is good."
+  },
+  {
+    "name": "a receipt checked at its exp",
+    "receipt": "receipt-valid.jws",
+    "keys": "keys.json",
+    "at": "2026-12-27T12:00:00Z",
+    "expect": "refused",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "refusal": "has expired",
+    "note": "The time of the check is exactly the exp: the receipt has expired."
+  },
+  {
+    "name": "a receipt checked 5 minutes before it was made",
+    "receipt": "receipt-valid.jws",
+    "keys": "keys.json",
+    "at": "2026-12-20T11:55:00Z",
+    "expect": "accepted",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "output": "receipt-valid-early.out.txt",
+    "note": "The iat may be up to 5 minutes after the time of the check, 5 minutes included, since two clocks differ."
+  },
+  {
+    "name": "a receipt checked 5 minutes and one second before it was made",
+    "receipt": "receipt-valid.jws",
+    "keys": "keys.json",
+    "at": "2026-12-20T11:54:59Z",
+    "expect": "refused",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "refusal": "which is after the time of the check",
+    "note": "One second more than the 5 minutes that are allowed."
+  },
+  {
+    "name": "a signed answer checked 5 minutes before it was made",
+    "command": "answer",
+    "receipt": "answer-pass.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T08:25:00Z",
+    "nonce": "nonce-0123456789abcdefghij",
+    "called": "https://gateway.example.test/a2a/vector-agent",
+    "expect": "accepted",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "output": "answer-pass-early.out.txt",
+    "note": "The same 5 minutes as for a receipt."
+  },
+  {
+    "name": "a signed answer checked 5 minutes and one second before it was made",
+    "command": "answer",
+    "receipt": "answer-pass.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T08:24:59Z",
+    "nonce": "nonce-0123456789abcdefghij",
+    "called": "https://gateway.example.test/a2a/vector-agent",
+    "expect": "refused",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "refusal": "which is after the time of the check",
+    "note": "A signed answer has no end, and it cannot be from the future."
+  },
+  {
+    "name": "a record that names a member twice",
+    "receipt": "refused-duplicate-member-record.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T00:00:00Z",
+    "expect": "refused",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "refusal": "a member name appears twice",
+    "note": "The record has payload twice, with the same value. Both signatures are good."
+  },
+  {
+    "name": "a receipt whose protected header names a member twice",
+    "receipt": "refused-duplicate-member-header.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T00:00:00Z",
+    "expect": "refused",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "refusal": "a member name appears twice",
+    "note": "The protected header of the Ed25519 signature has kid twice, with the same value, and the signature is made over that header."
+  },
+  {
+    "name": "a receipt whose payload names a member twice",
+    "receipt": "refused-duplicate-member-payload.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T00:00:00Z",
+    "expect": "refused",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "refusal": "the payload is not a JSON object with unique member names",
+    "note": "The payload has iat twice, with the same spelling and the same value, and is signed with both keys."
+  },
+  {
+    "name": "a receipt that names iat again in other letters, with another time",
+    "receipt": "refused-iat-other-case-other-time.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T00:00:00Z",
+    "expect": "refused",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "refusal": "which is iat in another letter case",
+    "note": "After iat the payload has IAT, one second later, and is signed with both keys."
+  },
+  {
+    "name": "a receipt that names iat again in other letters, with the same time",
+    "receipt": "refused-iat-other-case-same-time.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T00:00:00Z",
+    "expect": "refused",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "refusal": "which is iat in another letter case",
+    "note": "After iat the payload has IAT with the same value, and is signed with both keys. It is refused all the same: a name of version 1 has one spelling."
+  },
+  {
+    "name": "a receipt that names iat in other letters before iat, with another time",
+    "receipt": "refused-iat-other-case-first.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T00:00:00Z",
+    "expect": "refused",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "refusal": "which is iat in another letter case",
+    "note": "Before iat the payload has IAT, one second later, and is signed with both keys. The order does not matter."
+  },
+  {
+    "name": "a receipt that names exp again in other letters",
+    "receipt": "refused-exp-other-case.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T00:00:00Z",
+    "expect": "refused",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "refusal": "which is exp in another letter case",
+    "note": "The exp has passed at the time of the check, and EXP after it has not. A checker that reads names in any letter case and keeps the last would accept it."
+  },
+  {
+    "name": "a receipt that names a member twice in an object inside the payload",
+    "receipt": "refused-duplicate-member-nested.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T00:00:00Z",
+    "expect": "refused",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "refusal": "names the member methods twice",
+    "note": "The domain has methods twice, with the same value, and the payload is signed with both keys."
+  },
+  {
+    "name": "a signed answer that names verified again in other letters",
+    "command": "answer",
+    "receipt": "refused-answer-verified-other-case.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T09:00:00Z",
+    "nonce": "nonce-0123456789abcdefghij",
+    "called": "https://gateway.example.test/a2a/vector-agent",
+    "expect": "refused",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "refusal": "which is verified in another letter case",
+    "note": "The answer has verified false, and Verified true after it. It is refused, and not read as a pass or as a refusal."
+  },
+  {
+    "name": "a receipt whose protected header has a member that version 1 does not have",
+    "receipt": "receipt-extra-header-member.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T00:00:00Z",
+    "expect": "accepted",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "output": "receipt-valid.out.txt",
+    "note": "The protected header of the Ed25519 signature has a member x-note, which no crit names: it is ignored."
+  },
+  {
+    "name": "a record with members that version 1 does not have",
+    "receipt": "receipt-extra-record-member.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T00:00:00Z",
+    "expect": "accepted",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "output": "receipt-valid.out.txt",
+    "note": "The record and its first entry of signatures each have a member x-note, which no signature covers: both are ignored."
+  },
+  {
+    "name": "a record with an unprotected header",
+    "receipt": "refused-unprotected-header.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T00:00:00Z",
+    "expect": "refused",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "refusal": "an unprotected header member",
+    "note": "The first entry of signatures has a member header. It is the one unknown member of an entry that is refused."
+  },
+  {
+    "name": "a signature that is not written in the one way base64url allows",
+    "receipt": "refused-base64url-spare-bits.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T00:00:00Z",
+    "expect": "refused",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "refusal": "base64url",
+    "note": "The last character of the Ed25519 signature was changed in the bits after the last whole byte, which must be zero: a decoder that ignores them reads the good signature."
+  },
+  {
+    "name": "a signed answer of a check that was refused, checked with its nonce and address",
+    "command": "answer",
+    "receipt": "answer-refusal.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T09:00:00Z",
+    "nonce": "nonce-0123456789abcdefghij",
+    "called": "https://gateway.example.test/a2a/vector-agent",
+    "expect": "not_passed",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "output": "answer-refusal-compared.out.txt",
+    "note": "The nonce and the address are the ones in the answer, and the check was refused: exit 3."
+  },
+  {
+    "name": "a signed answer of a check that was refused, checked against another nonce",
+    "command": "answer",
+    "receipt": "answer-refusal.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T09:00:00Z",
+    "nonce": "nonce-of-another-check-0123456789",
+    "called": "https://gateway.example.test/a2a/vector-agent",
+    "expect": "refused",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "refusal": "it is the answer to another check",
+    "note": "Two things are against it, and the nonce is compared first: exit 1, not 3."
+  },
+  {
+    "name": "a signed answer checked against its address in another spelling",
+    "command": "answer",
+    "receipt": "answer-pass.jws",
+    "keys": "keys.json",
+    "at": "2026-12-21T09:00:00Z",
+    "nonce": "nonce-0123456789abcdefghij",
+    "called": "https://GATEWAY.example.test:443/a2a/vector-agent",
+    "expect": "refused",
+    "pins": [
+      "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
+      "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
+    ],
+    "refusal": "it is the answer to another check",
+    "note": "The same address, with the host in capitals and with :443. The checker compares the text and corrects nothing."
   }
 ]
