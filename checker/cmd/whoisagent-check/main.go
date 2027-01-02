@@ -346,7 +346,7 @@ type receiptKey struct {
 // checkedReceipt is a receipt that passed every check.
 type checkedReceipt struct {
 	payload  receiptPayload
-	verified signing.Verified
+	verified verifiedRecord
 	at       time.Time
 }
 
@@ -497,29 +497,61 @@ func lifeWords(seconds int64) string {
 	return (time.Duration(seconds) * time.Second).String()
 }
 
+// verifiedRecord is a record whose signatures verified, with the keys that signed it and that the key set marks as compromised since
+// a later time than the record gives (one that is dated at or after that time is refused).
+type verifiedRecord struct {
+	signing.Verified
+	compromised []signing.Key
+}
+
+// printCompromised says of each key that signed the record and is marked as compromised that it is, and what follows: whoever holds a
+// stolen key can write any time into a record, so the time alone does not show that it was made before the theft. It prints nothing
+// when no key is marked.
+func printCompromised(out io.Writer, record verifiedRecord, noun string, anchored *anchorReport) {
+	if len(record.compromised) == 0 {
+		return
+	}
+	for _, key := range record.compromised {
+		say(out, "- MARKED COMPROMISED: the key set marks the key %s, which signed this %s, as compromised since %s. The %s is not refused, since the time it gives, %s, is before that.\n",
+			key.KeyID, noun, key.CompromisedSince.UTC().Format(time.RFC3339Nano), noun, formatTime(record.IssuedAt))
+	}
+	day := record.IssuedAt.UTC().Format(dayLayout)
+	if anchored != nil && anchored.file != nil {
+		say(out, "- Whoever holds a stolen key can sign with it under any time, so that time alone shows nothing. The daily file of %s that you gave lists this %s, which shows that it was made then only if that file was published before the key was stolen: run `ots verify` on its proof to see when it was stamped.\n", day, noun)
+		return
+	}
+	say(out, "- Whoever holds a stolen key can sign with it under any time, so that time alone shows nothing. Do not rely on this %s until the daily file of its day lists it: fetch the file of %s from %s and run the check again with it (--day-file).\n", noun, day, dayFileURL(day))
+}
+
 // verifyRecord checks a record of a type, which the noun names in the reasons it gives ("receipt", "signed answer"): the
 // key set is read strictly and every key in it is pinned, then the record is a JWS of the type with exactly one Ed25519
 // and one ML-DSA-65 signature, by keys of the set, with no header rule that is not understood, both verifying, and each
 // key valid when the record was made. It returns what internal/signing verified, and the first rule that fails as the
 // error.
-func verifyRecord(record, keySetFile []byte, pins pinSet, typ, noun string) (signing.Verified, error) {
+func verifyRecord(record, keySetFile []byte, pins pinSet, typ, noun string) (verifiedRecord, error) {
 	keySet, err := signing.ParseKeySet(keySetFile)
 	if err != nil {
-		return signing.Verified{}, fmt.Errorf("the key set file is not a key set: %w", err)
+		return verifiedRecord{}, fmt.Errorf("the key set file is not a key set: %w", err)
 	}
 	if len(pins.fingerprints) == 0 {
-		return signing.Verified{}, errors.New("no key fingerprint is pinned, so the key set cannot be checked")
+		return verifiedRecord{}, errors.New("no key fingerprint is pinned, so the key set cannot be checked")
 	}
 	for _, key := range keySet.Keys {
 		if !slices.Contains(pins.fingerprints, key.Fingerprint) {
-			return signing.Verified{}, notPinned(key, pins)
+			return verifiedRecord{}, notPinned(key, pins)
 		}
 	}
 	verified, err := signing.Verify(bytes.TrimSpace(record), keySet, signing.PolicyV1(typ))
 	if err != nil {
-		return signing.Verified{}, explain(err, typ, noun)
+		return verifiedRecord{}, explain(err, typ, noun)
 	}
-	return verified, nil
+	checked := verifiedRecord{Verified: verified}
+	for _, keyID := range verified.KeyIDs {
+		if key, found := keySet.Lookup(keyID); found && key.Status == signing.StatusCompromised {
+			checked.compromised = append(checked.compromised, key)
+		}
+	}
+	return checked, nil
 }
 
 // explain says in words which rule of the format a record of a type broke, with the package's own message after it.
@@ -692,6 +724,7 @@ func printReceipt(out io.Writer, receipt checkedReceipt, pins pinSet, anchored *
 	say(out, "What was checked, at %s:\n", formatTime(receipt.at))
 	say(out, "- It is signed twice, once with Ed25519 and once with ML-DSA-65, by the keys %s, and both signatures verify.\n", strings.Join(receipt.verified.KeyIDs, " and "))
 	say(out, "- Its type is %s, and both keys were valid, by the dates of the key set, when it was made.\n", receipt.verified.Typ)
+	printCompromised(out, receipt.verified, "receipt", anchored)
 	say(out, "- It is version %d from %s, it was not made in the future, and it has not expired.\n", payload.Version, payload.Issuer)
 	if pins.builtIn {
 		say(out, "- Every key of the key set has a fingerprint that is built into this program: one of the %d that whoisAgent.io had published when it was built.\n", len(pins.fingerprints))
@@ -1177,6 +1210,11 @@ func runChallengeVerify(args []string, stdout, stderr io.Writer, now func() time
 	}
 	if anchored != nil {
 		printAnchor(stdout, *anchored)
+		say(stdout, "\n")
+	}
+	if len(receipt.verified.compromised) > 0 {
+		say(stdout, "The receipt that this answer was checked against:\n")
+		printCompromised(stdout, receipt.verified, "receipt", anchored)
 		say(stdout, "\n")
 	}
 	say(stdout, "It does not prove that the one who gave you the answer is the agent. The audience is in the bytes the agent signed, so an answer that was made for another audience is refused, and one made for you cannot be shown as made for someone else. That narrows a relay and does not remove it. An agent should sign only when the audience is the party it is really talking to, and this program cannot see whether it did: one that signs whatever it is asked to sign, with whatever audience it is given, can still be asked by a go-between to sign your name and pass its answer back to you. An agent that only answers calls usually cannot tell who the caller is, and a signature made there proves less.\n")

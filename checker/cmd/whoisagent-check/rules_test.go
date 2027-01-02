@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -646,6 +647,79 @@ func TestAPayloadNamesEachMemberOnceAndInOneLetterCase(t *testing.T) {
 		err := readPayload([]byte(payload), &read)
 		if (want == "") != (err == nil) || (err != nil && !strings.Contains(err.Error(), want)) {
 			t.Errorf("readPayload(%s) = %v, want a refusal with %q", payload, err, want)
+		}
+	}
+}
+
+// TestTheReportSaysThatAKeyIsMarkedCompromised checks that the report of each command that reads a record names the key that signed it
+// and that the key set marks as compromised since a later time, says to get the daily file when none lists the record, says what the
+// file shows when one does, and says nothing of it when no key is marked. The exit code is the one the record has without the mark.
+func TestTheReportSaysThatAKeyIsMarkedCompromised(t *testing.T) {
+	keys := newRulesKeys(t)
+	madeAt := time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC)
+	set, err := signing.ParseKeySet(keys.keySet)
+	if err != nil {
+		t.Fatal(err)
+	}
+	set.Keys[1].Status, set.Keys[1].CompromisedSince = signing.StatusCompromised, madeAt.Add(time.Hour)
+	marked, err := json.Marshal(set)
+	if err != nil {
+		t.Fatal(err)
+	}
+	receipt := keys.receipt(t, madeAt, 24*60*60, true)
+	answer := keys.passedAnswer(t, madeAt, "a-nonce-of-a-test", "called", "https://agents.example.test/a2a")
+	hashes := []string{signing.RecordHash(receipt), signing.RecordHash(answer)}
+	slices.Sort(hashes)
+	dayFile := []byte(`{"v":1,"day":"2026-12-20","hash":"sha256","records":["` + hashes[0] + `","` + hashes[1] + `"],"withdrawn":[]}`)
+	challenge := bytes.Repeat([]byte{9}, 16)
+	thumbprint := signing.Fingerprint(keys.ed.PublicKey())
+	signed, err := keys.ed.Sign(challengeMessage(rulesAgentID, thumbprint, "reviewer.example.test", challenge))
+	if err != nil {
+		t.Fatal(err)
+	}
+	directory := t.TempDir()
+	path := func(name string) string { return filepath.Join(directory, name) }
+	for name, data := range map[string][]byte{"marked.json": marked, "plain.json": keys.keySet, "receipt.jws": receipt, "answer.jws": answer, "2026-12-20.json": dayFile} {
+		if err := os.WriteFile(path(name), data, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	commands := map[string][]string{
+		"receipt": {"receipt", path("receipt.jws")},
+		"answer":  {"answer", path("answer.jws"), "--nonce", "a-nonce-of-a-test", "--called", "https://agents.example.test/a2a"},
+		"challenge verify": {"challenge", "verify", "--receipt", path("receipt.jws"), "--alg", "Ed25519", "--public-key", signing.EncodeBase64URL(keys.ed.PublicKey()),
+			"--audience", "reviewer.example.test", "--challenge", hex.EncodeToString(challenge), "--answer", signing.EncodeBase64URL(signed)},
+	}
+	const mark, get, shown = "the key set marks the key rules-test-ml-dsa-65, which signed this", "until the daily file of its day lists it: fetch the file of 2026-12-20", "that you gave lists this"
+	for name, command := range commands {
+		for _, test := range []struct {
+			keySet string
+			file   bool
+			want   []string
+			absent []string
+		}{
+			{"marked.json", false, []string{mark, "as compromised since 2026-12-20T13:00:00Z", get}, []string{shown, "rules-test-ed25519, which signed"}},
+			{"marked.json", true, []string{mark, shown, "ots verify"}, []string{get}},
+			{"plain.json", false, nil, []string{"COMPROMISED", get}},
+		} {
+			args := append(append(slices.Clone(command), "--keys", path(test.keySet), "--at", "2026-12-20T14:00:00Z"), keys.pinFlags()...)
+			if test.file {
+				args = append(args, "--day-file", path("2026-12-20.json"))
+			}
+			var stdout, stderr bytes.Buffer
+			if code := run(args, &stdout, &stderr, time.Now); code != exitAccepted {
+				t.Errorf("%s with %s: exit %d, want 0: %s", name, test.keySet, code, stderr.String())
+			}
+			for _, text := range test.want {
+				if !strings.Contains(stdout.String(), text) {
+					t.Errorf("%s with %s, day file %v: the report does not say %q:\n%s", name, test.keySet, test.file, text, stdout.String())
+				}
+			}
+			for _, text := range test.absent {
+				if strings.Contains(stdout.String(), text) {
+					t.Errorf("%s with %s, day file %v: the report says %q", name, test.keySet, test.file, text)
+				}
+			}
 		}
 	}
 }

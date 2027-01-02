@@ -16,7 +16,7 @@ import (
 	"github.com/whoisagent-io/trust/checker/internal/signing"
 )
 
-// The daily file of the anchor: every day, from 00:20 UTC, whoisagent publishes the file of the
+// The daily file of the anchor: every day, from a little after 00:20 UTC, whoisagent publishes the file of the
 // UTC day that ended at https://whoisagent.io/anchor/<yyyy-mm-dd>.json. It lists the hash of every receipt and signed
 // answer made on that day and the thumbprint of every signing key withdrawn on it, and nothing else (no host,
 // organization, agent or contact). Once the trust repository holds a copy of a file, its SHA-256 is stamped with
@@ -505,7 +505,7 @@ func reasonWords(reason string) string {
 func printAnchor(out io.Writer, report anchorReport) {
 	say(out, "\nThe daily files you gave (%s and %s):\n", counted(report.files, "file"), counted(report.proofs, "proof"))
 	if report.file == nil {
-		say(out, "- NOT YET ANCHORED: you gave no file for %s, the UTC day this record says it was made. The file of a day is published after the day has ended, from 00:20 UTC on the next day, at %s: if whoisAgent.io answers 404 for it, the day has no file, and nothing but whoisAgent.io's own word says when this record was made. Check again once the file is out; a day that still has no file three days after it began will never have one.\n", report.recordDay, dayFileURL(report.recordDay))
+		say(out, "- NOT YET ANCHORED: you gave no file for %s, the UTC day this record says it was made. The file of a day is published after the day has ended, from a little after 00:20 UTC on the next day, at %s: if whoisAgent.io answers 404 for it, the day has no file, and nothing but whoisAgent.io's own word says when this record was made. Check again once the file is out; a day that still has no file three days after it began will never have one.\n", report.recordDay, dayFileURL(report.recordDay))
 	} else {
 		say(out, "- The file of %s lists this record: the SHA-256 of its exact bytes, %s, is one of the %d record hashes in the file, so, by the account of this file, the record was made that day and its hash was written down before the file was published.\n", report.recordDay, report.recordHash, len(report.file.records))
 		say(out, "- The SHA-256 of that file is %s.\n", report.file.sumText())
@@ -553,7 +553,7 @@ func printWithdrawals(out io.Writer, report anchorReport) {
 		say(out, "- UNKNOWN on %s: you gave no file for %s, so what was withdrawn then is not known.\n", strings.Join(report.missing, ", "), dayWord(len(report.missing), "that day", "those days"))
 	}
 	if report.unknownAfter {
-		say(out, "- UNKNOWN after %s: that is the last day you gave a file for, and the time of the action, %s, is later. A key withdrawn on a later day is not shown here: fetch the files of the days up to the day of the action, that day's included (the file of a day is published after the day has ended, from 00:20 UTC on the next day).\n", report.lastDay, report.to)
+		say(out, "- UNKNOWN after %s: that is the last day you gave a file for, and the time of the action, %s, is later. A key withdrawn on a later day is not shown here: fetch the files of the days up to the day of the action, that day's included (the file of a day is published after the day has ended, from a little after 00:20 UTC on the next day).\n", report.lastDay, report.to)
 	}
 }
 

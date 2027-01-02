@@ -436,7 +436,7 @@
       "sha256:bd440398dd9958fb8ab697aa7772c379da63359d39dd8644b3387689f5cefb9c",
       "sha256:97c70a78b15e143d887b0db66b7e803287807da3472b20523862c38c499f498e"
     ],
-    "output": "receipt-valid.out.txt",
+    "output": "receipt-valid-compromised-later.out.txt",
     "note": "Both keys are marked compromised since one second after the iat of the receipt, which is before the time of the check: what counts is the iat. Whoever holds a stolen key can write any iat, so a receipt like this one is shown to be genuine only when the daily file of its day lists it."
   },
   {

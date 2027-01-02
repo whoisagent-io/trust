@@ -67,7 +67,7 @@ type answerPayload struct {
 // or that it was refused.
 type checkedAnswer struct {
 	payload  answerPayload
-	verified signing.Verified
+	verified verifiedRecord
 	at       time.Time
 }
 
@@ -241,6 +241,7 @@ func printAnswer(out io.Writer, answer checkedAnswer, pins pinSet, anchored *anc
 	say(out, "What was checked, at %s:\n", formatTime(answer.at))
 	say(out, "- It is signed twice, once with Ed25519 and once with ML-DSA-65, by the keys %s, and both signatures verify.\n", strings.Join(answer.verified.KeyIDs, " and "))
 	say(out, "- Its type is %s, and both keys were valid, by the dates of the key set, when it was made.\n", answer.verified.Typ)
+	printCompromised(out, answer.verified, "signed answer", anchored)
 	say(out, "- It is version %d from %s, it was not made in the future, and it holds a check id of 16 bytes.\n", payload.Version, payload.Issuer)
 	if pins.builtIn {
 		say(out, "- Every key of the key set has a fingerprint that is built into this program: one of the %d that whoisAgent.io had published when it was built.\n", len(pins.fingerprints))

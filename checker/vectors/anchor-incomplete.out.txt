@@ -23,7 +23,7 @@ The daily files you gave (2 files and 2 proofs):
 - The SHA-256 of that file is cddd5d8e539868404119de91b0d12790a6b6d1e40097f0ea1fc1bec7e1c729f9.
 - A proof you gave names exactly that digest in its header. This program read the header and nothing more, and anyone can write one: run `ots verify` on the proof, with the file next to it, to see whether a Bitcoin block holds it and when. Until you have, the proof shows nothing, about the file or about time.
 - The one key the receipt lists as active is not withdrawn in the files you gave, for the days from 2026-12-20 to 2026-12-24, for the days that you gave a file for (the others are named below).
-- UNKNOWN after 2026-12-21: that is the last day you gave a file for, and the time of the action, 2026-12-24, is later. A key withdrawn on a later day is not shown here: fetch the files of the days up to the day of the action, that day's included (the file of a day is published after the day has ended, from 00:20 UTC on the next day).
+- UNKNOWN after 2026-12-21: that is the last day you gave a file for, and the time of the action, 2026-12-24, is later. A key withdrawn on a later day is not shown here: fetch the files of the days up to the day of the action, that day's included (the file of a day is published after the day has ended, from a little after 00:20 UTC on the next day).
 
 What this receipt does not prove:
 - It does not prove who presents it. A receipt can be copied. Ask the one who gives it to you to sign a challenge of your own, at least 16 random bytes that you have never used, with one of the active signing keys above, and check the answer against this receipt with the same daily files and --at: whoisagent-check challenge verify.
